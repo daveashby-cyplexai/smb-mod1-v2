@@ -1,0 +1,1442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI for Business: Start Here | CyplexAI</title>
+<meta name="description" content="A calm, honest primer on what AI really is, what it is good at, what it is not, and how to use it for business without losing the human work your customers value. CyplexAI Practical AI for Business.">
+<style>
+  html, body { margin: 0; padding: 0; }
+  body { background: #F8FAFC; min-height: 100vh; }
+  #root { min-height: 100vh; }
+  @media print {
+    /* Hide everything except the celebration card */
+    .sidebar, .sidebar-toggle, .top-progress,
+    .welcome-overlay, .badge-earned-toast, canvas,
+    .celebration-cta-note, .celebration-cta-row, .celebration-review-link { display: none !important; }
+    /* Hide main-content's children (lesson sections, hero) but keep .main-content itself
+       visible so the celebration overlay (a child of main-content) can still render. */
+    .main-content > .course-hero,
+    .main-content > .lesson-section { display: none !important; }
+    /* Pull celebration overlay into normal document flow so it prints */
+    body, html { background: white !important; margin: 0; padding: 0; }
+    .course-shell { background: white !important; padding: 0 !important; }
+    .main-content { padding: 0 !important; margin: 0 !important; background: white !important; max-width: none !important; width: 100% !important; }
+    .celebration-overlay {
+      position: static !important;
+      background: white !important;
+      display: flex !important; align-items: center !important; justify-content: center !important;
+      min-height: 100vh; padding: 40px 20px;
+    }
+    .celebration-card {
+      background: white !important; color: #0F172A !important;
+      box-shadow: none !important; border: 2px solid #0F172A !important;
+      max-width: 480px !important; width: 100% !important;
+      max-height: none !important; overflow: visible !important;
+      page-break-inside: avoid;
+    }
+    .celebration-score { background: #f0f0f0 !important; border-color: #ccc !important; }
+    .celebration-score-num { color: #DB0D70 !important; }
+    .celebration-heading, .celebration-module-label, .celebration-sub,
+    .celebration-score-pct, .celebration-score-label, .celebration-badge-label { color: #0F172A !important; }
+    .celebration-badge-icon { background: #f5f5f5 !important; border-color: #ddd !important; }
+    .celebration-trophy-placeholder { color: #0F172A !important; }
+    @page { size: letter; margin: 0.5in; }
+  }
+</style>
+<script crossorigin src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script>
+// Storage shim: provides window.storage compatible API backed by localStorage
+// Allows the course to work both inside Claude artifacts AND as standalone HTML
+if (typeof window !== "undefined" && !window.storage) {
+  window.storage = {
+    get: async function(key) {
+      try {
+        const value = localStorage.getItem(key);
+        return value !== null ? { value: value } : null;
+      } catch (e) {
+        return null;
+      }
+    },
+    set: async function(key, value) {
+      try {
+        localStorage.setItem(key, String(value));
+        return { value: String(value) };
+      } catch (e) {
+        return null;
+      }
+    },
+    delete: async function(key) {
+      try {
+        localStorage.removeItem(key);
+        return { deleted: true };
+      } catch (e) {
+        return null;
+      }
+    }
+  };
+}
+
+const{useState,useEffect,useLayoutEffect,useRef,useCallback}=React;// ============================================================
+// THEME CONFIG  -  CyplexAI Brand Style 2
+// ============================================================
+const THEME = {"brandName": "CyplexAI", "productName": "Practical AI for Business", "logo": null, "colors": {"primary": "#155E75", "primaryLight": "#4B6B88", "primaryDark": "#0F172A", "accent": "#155E75", "accentHover": "#0F4D5E", "accentSoft": "#EAF2F4", "accentEnergy": "#158D80", "accentEnergySoft": "#A7F3E7", "surface": "#ffffff", "surfaceAlt": "#EAF2F4", "surfaceWarm": "#F8FAFC", "surfaceSage": "#E2E8F0", "text": "#0F172A", "textLight": "#4B6B88", "textOnPrimary": "#ffffff", "border": "#CBD5E1", "success": "#0F5E56", "error": "#B4314F", "progressBg": "#E2E8F0"}, "fonts": {"heading": "'Newsreader', Georgia, serif", "body": "'IBM Plex Sans', system-ui, sans-serif", "mono": "'IBM Plex Mono', 'Fira Code', monospace"}};
+// IMAGE ASSETS (Base64 Embedded)
+// ============================================================
+const IMAGES={};
+const getImageSrc=(id,src)=>{if(id&&IMAGES[id])return IMAGES[id];if(src&&src!=="PLACEHOLDER")return src;return null;};// ============================================================
+// GLOSSARY  -  Module 2 Terms + Module 1 Carryover
+// ============================================================
+// ============================================================
+// GLOSSARY - SMB primer terms
+// ============================================================
+const GLOSSARY = {
+  "artificial intelligence": "A computer program that finds patterns in huge amounts of information and uses those patterns to make predictions. It doesn't actually think or understand anything.",
+  "AI": "Short for Artificial Intelligence. A computer program that predicts answers by matching patterns it learned from billions of examples.",
+  "hallucination": "When AI makes something up and states it as if it were true. It's not trying to lie. It just predicted words that sounded right, even though they're wrong.",
+  "hallucinations": "When AI makes things up and states them as if they were true. Not lies, just bad predictions that sound convincing.",
+  "prompt": "The question or instruction you type into AI. A better prompt usually gets a better answer.",
+  "ChatGPT": "A popular AI chatbot made by a company called OpenAI. You type messages to it and it responds, like having a text conversation.",
+  "TASK": "A prompting framework with four elements: Task (what you need), Audience (who it's for), Specifics (details and context), and Key Constraints (boundaries and rules).",
+  "Task": "The T in TASK. What you need AI to create or do. A specific task tells AI the exact output you want and what format it should be in.",
+  "Audience": "The A in TASK. Who will read or use the output. Telling AI the audience changes vocabulary, tone, examples, and complexity automatically.",
+  "Specifics": "The S in TASK. The details, context, and examples that make your prompt unique. Topics, tone, style, background info, and facts you want included.",
+  "Key Constraints": "The K in TASK. The boundaries and rules you set: word count, format, things to avoid, tone rules, and must-include requirements. Constraints create focus.",
+  "constraints": "The boundaries and rules you set for AI: word count, format, things to avoid, tone, and required elements. Constraints improve output by giving AI focus.",
+  "framework": "A structured approach or template for doing something consistently well. TASK is a prompting framework.",
+  "verify": "To double-check something against a trusted source. Like looking up a fact in a book after AI tells you.",
+  "critical thinking": "Carefully examining information before deciding if it's true, instead of just believing everything you hear or read.",
+  "iterate": "To repeat a process with improvements each time. In prompting, this means revising your prompt and running it again to get a better result.",
+  "prompt engineering": "The skill of writing clear, structured instructions for AI to get the best possible output. TASK is one approach to prompt engineering.",
+  "iteration": "Going back and forth with AI to make your answer better. Each round builds on the last one.",
+  "plagiarism": "Turning in someone else's work (including AI's) as your own. It counts as cheating even if you change a few words.",
+  "transparency": "Being open about what you did. For AI, it means telling your teacher when and how you used it.",
+  "judgment": "Your own thinking about what's right, important, or wise. Something AI can't do for you.",
+};
+const COURSE = {"title": "AI for Business", "subtitle": "Start Here: the practical primer on what AI is, and how to think with it.", "moduleTitle": "Start Here", "author": "CyplexAI", "estimatedTime": "~20 min", "heroImage": null, "lessons": [{"id": "smb1-l1", "title": "Start at Comfort", "heroImage": {"id": "smb1-l1-hero", "src": "PLACEHOLDER", "alt": "A calm workshop table with a notebook, laptop, and coffee; someone thinking before they type.", "prompt": "Editorial photograph, calm modern workshop table, open notebook beside a laptop and a coffee, warm daylight, an out-of-focus professional mid-thought. No robots, no neon, no glowing brains. Executive-education feel, muted slate and teal tones."}, "blocks": [{"type": "video", "content": {"kind": "audio", "src": "../assets/intro-start-at-comfort.mp3", "poster": "smb1-l1-hero", "heading": "Start here. Start at comfort.", "caption": "A 90-second hello from Dave before we begin. No audio yet? The full transcript is right below.", "transcript": "Hey, I'm Dave, from CyplexAI. Before we get into any of this, I want to be honest with you about AI.\n\nIf you're excited about it, nervous about it, a little skeptical, or honestly just confused about what it even is. That's normal. We've felt every bit of that too.\n\nHere's the thing. If you watch the news, AI is either going to save the world or end it. What you don't hear much about is the quiet part, how it's actually changing the way real businesses get real work done, every day.\n\nSo I'm not here to sell you magic. I'm going to show you what AI genuinely can do for your business... and just as importantly, what it can't, and what you should never hand it.\n\nAnd one more promise: this won't replace the human side of your work. The relationships your customers come to you for. That's still you. Used right, AI just gives you more time to be that person.\n\nNow, here's how we've set this up. We start everyone in the same place, with the basics that, honestly, everyone should be taught. The universal stuff. Once we've shown you how to use AI safely and efficiently, you get to choose the path that's right for you and your business. Because everyone's journey is different. One size has never fit all.\n\nSo start with the primer. After that, the road is yours.\n\nWherever you are with all this, whether you're all in or arms crossed, you're in the right place. Let's take the first step together."}}, {"type": "text", "content": {"audioSrc": "assets/audio/smb1-l1-b1.mp3", "heading": "What this is, and what it isn't", "body": "This is the primer. Before you do anything clever with AI, it helps to understand what it actually is, in plain language, with no hype and no doom.\n\nWe'll keep it honest. AI is genuinely useful for a lot of real business work. It is also wrong sometimes, confidently, and there are things you should never hand it. Knowing the difference is the whole skill.\n\nAnd it won't replace the human part of your business. Your judgment, your relationships, your reputation. Those stay yours. Used well, AI just gives you more time for them."}}, {"type": "callout", "content": {"icon": "◆", "style": "signal", "audioSrc": "assets/audio/smb1-l1-b2.mp3", "heading": "The one idea behind everything here", "body": "Thinking before prompting. The people who get the most from AI aren't the ones with the fanciest prompts. They're the ones who think first about what they're asking, why, and what they'll double-check before they trust it."}}, {"type": "numbered-list", "content": {"audioSrc": "assets/audio/smb1-l1-b3.mp3", "heading": "How this works", "items": [{"title": "Everyone starts here", "body": "This primer covers the universal basics: what AI is, what to trust it with, and how to keep a human in the loop. Whatever your role or industry, this part is for everyone."}, {"title": "Then you choose your aisle", "body": "Once you have the basics, you pick the path that fits your work: marketing, operations, sales, admin, whatever moves your business. You don't need all of it. You need the part that helps you."}, {"title": "One size has never fit all", "body": "Your business isn't a template, and your AI journey won't be either. We meet you where you are and build from there."}]}}, {"type": "comparison-pick", "content": {"heading": "Where are you with AI right now?", "subheading": "Honestly, there's no wrong answer. Where you are today changes nothing about whether this will work for you.", "options": [{"label": "All in", "text": "I already use it and I want to get sharper.", "correct": true}, {"label": "Curious", "text": "Interested, but not sure where it actually helps my work.", "correct": true}, {"label": "Skeptical", "text": "I've seen the hype. I'm not sold yet.", "correct": true}, {"label": "Arms crossed", "text": "Honestly? I'd rather not. My customers want a human.", "correct": true}], "feedback": {"correct": "Noted, {name}. And welcome. Wherever you're starting from, the goal here is the same: enough real understanding to make AI work for you, on your terms. That includes the person whose arms are crossed. Especially them. Let's go.", "incorrect": ""}}}, {"type": "copyable-prompt", "content": {"heading": "Stop & try this in your own AI tool", "intro": "Two minutes. Open whatever AI tool you have, or just read it for now.", "prompt": "Explain generative AI in plain English for someone who has never used it. Then list three things it does well, and three things I should not trust it to do without checking.", "note": "Notice the second half. A good AI habit always includes the question: what should I not trust here?"}}, {"type": "reflection", "content": {"heading": "Your first quick win", "prompt": "Finish this sentence in your own words. This is yours. It's the mindset you'll carry through the rest of the primer.", "starter": "I'll treat AI as ______, not ______.", "placeholder": "e.g., I'll treat AI as a fast first-draft partner, not a final authority."}}, {"type": "callout", "content": {"icon": "→", "style": "framework", "audioSrc": "assets/audio/smb1-l1-b7.mp3", "heading": "What's next", "body": "Next: what AI actually is under the hood: why it sounds so sure of itself, and why that confidence is the exact thing to keep an eye on. (That lesson arrives in the next build.)"}}]}, {"id": "smb1-l2", "title": "What AI Actually Is", "heroImage": null, "blocks": [{"type": "text", "content": {"audioSrc": "assets/audio/smb1-l2-b0.mp3", "heading": "Meet Maya", "body": "Maya runs projects at a growing company. She is good at her job and short on time, which is exactly why she tried AI in the first place.\n\nBefore a client meeting, she asked an AI tool to summarize a tricky account. In seconds it gave her a clean, confident summary, complete with a specific number. She felt relief. Then a colleague leaned over and asked, \"Where did that number come from?\" Maya looked at it again. She had no idea.\n\nThat moment is where real AI skill begins. Not with distrust, and not with blind faith. With understanding what this tool actually is."}}, {"type": "callout", "content": {"audioSrc": "assets/audio/smb1-l2-b1.mp3", "icon": "◆", "style": "insight", "heading": "The one line to remember", "body": "AI predicts. It does not know. It is very good at producing text that sounds right, which is not the same thing as text that is right."}}, {"type": "flip-cards", "content": {"heading": "What people think AI is, vs what it actually is", "subheading": "Flip each card. These four mix-ups cause most of the trouble beginners run into.", "cards": [{"front": {"icon": "🔍", "label": "People think", "text": "It is a search engine."}, "back": {"icon": "→", "label": "Actually", "text": "Search finds pages that already exist. Generative AI writes new text by predicting likely words. On its own, it may not look anything up at all."}}, {"front": {"icon": "📁", "label": "People think", "text": "It is a database of facts."}, "back": {"icon": "→", "label": "Actually", "text": "It does not store facts to look up. It stores patterns. Ask the same question twice and you can get two different answers."}}, {"front": {"icon": "🎓", "label": "People think", "text": "It is an expert who knows the answer."}, "back": {"icon": "→", "label": "Actually", "text": "It produces the most likely sounding answer. Most likely sounding is not always correct, especially on details like numbers, names, and dates."}}, {"front": {"icon": "📅", "label": "People think", "text": "It is always up to date."}, "back": {"icon": "→", "label": "Actually", "text": "It knows what it was trained on, up to a cutoff point, unless it is connected to live tools. It can be confidently out of date."}}]}}, {"type": "callout", "content": {"audioSrc": "assets/audio/smb1-l2-b3.mp3", "icon": "🧩", "style": "framework", "heading": "The plain language version", "body": "A generative AI is a prediction engine for language. It has read an enormous amount of writing and learned the patterns of how words tend to follow other words. When you prompt it, it builds a likely, useful sounding response one piece at a time. That is why it can be fluent and helpful, and also why it can be fluent and wrong."}}, {"type": "accordion", "content": {"heading": "Why this matters for your business", "subheading": "Three practical consequences of how AI really works. Open each one.", "items": [{"title": "It can be confidently wrong", "body": "Because it predicts plausible text, it can produce something that sounds polished and is simply not true. There is a name for this, and we dig into it in the next lesson."}, {"title": "It does not understand you the way a person does", "body": "It matches patterns from your words. The clearer your request, the better the result. Learning to ask well is its own skill, and a later course covers it in depth."}, {"title": "It is not private or neutral by default", "body": "It reflects the data it was trained on, and what you type may not stay confidential. As a rule, do not paste sensitive client, financial, or personal information into a public AI tool."}]}}, {"type": "copyable-prompt", "content": {"heading": "Stop and try this", "intro": "Two minutes in any AI tool you have, or just read it.", "prompt": "Explain how a large language model generates text, in plain English, as if I have never studied computers. Then explain the difference between predicting an answer and knowing an answer.", "note": "Watch how it describes itself. The honest tools will tell you they predict rather than know."}}, {"type": "reflection", "content": {"heading": "Your quick win", "prompt": "Put it in your own words. This locks the idea in.", "starter": "The most surprising thing about how AI actually works is ______, and it changes how I will use it because ______.", "placeholder": "e.g., that it predicts instead of looking things up, so I will double-check any specific fact it gives me."}}, {"type": "callout", "content": {"audioSrc": "assets/audio/smb1-l2-b7.mp3", "icon": "→", "style": "framework", "heading": "What's next", "body": "You know what AI is now: a confident predictor, not a knower. Next we meet that confidence head on, because impressive is not the same as correct."}}]}, {"id": "smb1-l3", "title": "Impressive Isn't the Same as Correct", "heroImage": null, "blocks": [{"type": "text", "content": {"audioSrc": "assets/audio/smb1-l3-b0.mp3", "heading": "Maya almost ships a fake number", "body": "A week later, Maya asked AI for three statistics to drop into a client presentation. The numbers came back fast and sounded credible. She pasted them onto a slide.\n\nThe night before the meeting, something nagged at her. She tried to find a source for the most impressive stat. It did not exist. The AI had produced a precise, professional looking number that was simply made up.\n\nHer instinct had saved her. This lesson turns that instinct into a habit."}}, {"type": "callout", "content": {"audioSrc": "assets/audio/smb1-l3-b1.mp3", "icon": "◆", "style": "signal", "heading": "The real danger", "body": "The danger is not that AI sounds robotic. The danger is that AI sounds convincing. A wrong answer in a confident, well written sentence is far more dangerous than an obvious error."}}, {"type": "comparison-pick", "content": {"heading": "Spot the risky claim", "subheading": "Maya's AI gave her these three things. One should set off alarm bells. Which one would you trust the least?", "options": [{"label": "A general statement", "text": "\"Many small businesses are adopting AI tools.\"", "correct": false}, {"label": "A precise stat, no source", "text": "\"73.4% of small businesses saw revenue grow within 60 days of adopting AI.\"", "correct": true}, {"label": "A plain definition", "text": "\"Generative AI creates new content based on patterns it learned.\"", "correct": false}], "feedback": {"correct": "Exactly, {name}. An oddly specific number with no source is the classic tell. Real precision usually comes with a citation. A confident 73.4% from nowhere is precisely the kind of claim to verify before it ever reaches a client.", "incorrect": "Look again at the precise statistic with no source: \"73.4% within 60 days.\" Suspiciously exact numbers with no citation are the classic hallucination tell. The general statement and the plain definition are low risk by comparison."}}}, {"type": "callout", "content": {"audioSrc": "assets/audio/smb1-l3-b3.mp3", "icon": "💡", "style": "framework", "heading": "What just happened? A hallucination.", "body": "When AI produces confident, plausible, but false content, that is called a hallucination. It is not lying, because there is no intent. It is doing exactly what it was built to do: predicting likely sounding text. Sometimes the most likely sounding text simply is not true. Numbers, names, dates, quotes, and citations are where it happens most."}}, {"type": "numbered-list", "content": {"audioSrc": "assets/audio/smb1-l3-b4.mp3", "heading": "The Verify Before You Amplify habit", "items": [{"title": "Stop", "body": "Before you share, send, or publish anything, pause for a beat. That pause is the whole habit."}, {"title": "Spot the claims", "body": "Which parts are facts, and which are opinions or suggestions? Facts are what can be checked."}, {"title": "Source it", "body": "For anything factual, can you trace it to a trusted source? If you cannot find one, treat the claim as unverified."}, {"title": "Then amplify", "body": "Only share what you would put your name on. Amplify means anything that leaves your screen: a client email, a slide, a post, a decision."}]}}, {"type": "knowledge-check", "content": {"heading": "Quick check", "subheading": "Three fast questions to lock in the habit.", "questions": [{"type": "true-false", "question": "If an AI answer sounds detailed and confident, that is a good sign it is accurate.", "correct": false, "feedback": {"correct": "Right. Confidence and polish tell you nothing about accuracy. They are exactly what makes a hallucination dangerous.", "incorrect": "Not quite. Confidence and polish tell you nothing about accuracy. A made up fact can be beautifully written."}}, {"type": "single", "question": "Which of these most needs verifying before you use it publicly?", "options": ["A brainstormed list of blog post ideas", "A specific market share statistic you plan to cite", "A rough first draft of an internal note"], "correct": 1, "feedback": {"correct": "Yes. A specific statistic you will cite is a checkable fact with real consequences if it is wrong. Brainstorms and rough drafts carry almost no risk.", "incorrect": "The statistic is the one. A specific number you will cite is a checkable fact with real consequences. Brainstorms and rough drafts you will edit anyway carry almost no risk."}}, {"type": "multi-select", "question": "Which of these should always trigger your verify habit? Select all that apply.", "options": ["Statistics and figures", "Legal or medical claims", "Quotes and citations", "A list of ideas you will edit yourself", "Names, dates, and prices"], "correct": [0, 1, 2, 4], "feedback": {"correct": "That is the full set of checkable, high consequence facts. The only safe one is a list of ideas you will shape yourself.", "partial": "Close. The verify triggers are the checkable facts: statistics, legal or medical claims, quotes and citations, and names, dates, and prices. A list of ideas you will edit is the safe one.", "incorrect": "The verify triggers are the checkable facts: statistics, legal or medical claims, quotes and citations, and names, dates, and prices. The only safe one is a list of ideas you will edit yourself."}}]}}, {"type": "copyable-prompt", "content": {"heading": "Stop and try this", "intro": "Run this in your AI tool, ideally about your own industry.", "prompt": "Give me three statistics about my industry. For each one, tell me how confident you are and whether I should verify it before using it publicly. Then mark which parts are facts versus general knowledge.", "note": "Asking AI to flag its own uncertainty is one of the most useful habits you can build."}}, {"type": "reflection", "content": {"heading": "Your quick win", "prompt": "Write your personal verify trigger. This is the rule you will actually use.", "starter": "I will always verify AI output when it includes ______.", "placeholder": "e.g., any statistic, price, legal claim, or quote I plan to share with a client."}}, {"type": "callout", "content": {"audioSrc": "assets/audio/smb1-l3-b8.mp3", "icon": "→", "style": "framework", "heading": "What's next", "body": "You can now spot a shaky claim and check it. Next, a simple way to decide, before you even start, how much to trust AI with a given task. We call it the Risk Ladder."}}]}, {"id": "smb1-l4", "title": "The Risk Ladder", "heroImage": null, "blocks": [{"type": "text", "content": {"audioSrc": "assets/audio/smb1-l4-b0.mp3", "heading": "Same tool, very different stakes", "body": "Maya used AI to draft an agenda for a team lunch and learn. Great use. It saved her twenty minutes and no one would be harmed if a bullet point was off.\n\nLater that day she caught herself about to use AI to write a response to a sensitive employee complaint. Same tool. Completely different stakes. If that went wrong, a real person and the company could be hurt.\n\nThe difference was not the tool. It was the cost of being wrong."}}, {"type": "callout", "content": {"audioSrc": "assets/audio/smb1-l4-b1.mp3", "icon": "◆", "style": "signal", "heading": "The question that decides everything", "body": "The question is not \"Can AI do this?\" The better question is \"What happens if AI gets it wrong?\" That single question tells you how much care a task needs."}}, {"type": "cards", "content": {"audioSrc": "assets/audio/smb1-l4-b2.mp3", "cards": [{"icon": "🟢", "title": "Low risk: use freely", "body": "Brainstorming, first drafts, outlines, summarizing non sensitive content. If the AI is wrong, you just edit it. No harm done.", "metric": "Cost of error: a quick fix"}, {"icon": "🟡", "title": "Medium risk: use, then verify", "body": "Client facing documents, public content, research summaries, anything with numbers. Recoverable if you check before it goes out.", "metric": "Cost of error: embarrassing or costly"}, {"icon": "🔴", "title": "High risk: keep a human in charge", "body": "Legal, medical, financial, hiring and firing, HR discipline, confidential data. Real people get hurt and you own the outcome.", "metric": "Cost of error: serious and yours"}]}}, {"type": "scenario-sort", "content": {"heading": "Sort these tasks onto the ladder", "subheading": "For each task, tap the risk level you would give it. Think about what happens if the AI gets it wrong.", "buckets": [{"id": "low", "tone": "low", "label": "Low", "hint": "Use freely"}, {"id": "med", "tone": "med", "label": "Medium", "hint": "Use, then verify"}, {"id": "high", "tone": "high", "label": "High", "hint": "Human in charge"}], "items": [{"text": "Brainstorm 10 ideas for a blog post", "answer": "low", "why": "If a few ideas are bad, you just delete them. Brainstorming is the safest use of AI there is."}, {"text": "Draft a rough outline for a team talk", "answer": "low", "why": "A first outline is raw material you will shape anyway. Low stakes, big time savings."}, {"text": "Write a product page for your website", "answer": "med", "why": "It is public and represents your brand. Use AI to draft, then check every claim and the tone before it ships."}, {"text": "Summarize a report with figures you will cite", "answer": "med", "why": "Helpful, but those figures are checkable facts with consequences. Verify the numbers against the source before using them."}, {"text": "Decide which job candidate to hire", "answer": "high", "why": "A decision about a person's livelihood, with legal and ethical weight. AI can organize notes, but a human must own the call."}, {"text": "Write a reply to a legal demand letter", "answer": "high", "why": "Legal exposure is real and serious. This needs qualified human judgment, not predicted text."}], "feedback": {"perfect": "Perfect read, {name}. You sorted every task by the cost of being wrong, which is exactly the instinct this whole primer is building.", "good": "Good work. Look back at any you missed and ask the key question: what actually happens if the AI gets this one wrong? That is what moves a task up or down the ladder.", "needsWork": "Worth a second look. The deciding factor is never the tool, it is the cost of being wrong. Re-read the three rungs above and try the reasoning again."}}}, {"type": "callout", "content": {"audioSrc": "assets/audio/smb1-l4-b4.mp3", "icon": "⚖️", "style": "insight", "heading": "The debrief", "body": "Notice the deciding factor was never the tool. It was the cost of being wrong. Same AI, three very different levels of care. Most real world mistakes come from treating a high risk task like a low risk one."}}, {"type": "copyable-prompt", "content": {"heading": "Stop and try this", "intro": "Make the ladder yours.", "prompt": "List 10 ways I could use AI in my work. Then sort each one as low, medium, or high risk, and explain what would happen if the AI got it wrong.", "note": "This turns the ladder into a personal map of where AI is safe for you right now."}}, {"type": "reflection", "content": {"heading": "Your quick win", "prompt": "Pick your starting point. Low risk is where every confident AI user begins.", "starter": "Three low risk ways I will start using AI this week are: 1) ______ 2) ______ 3) ______", "placeholder": "e.g., brainstorming subject lines, outlining meetings, and rewriting rough drafts to be shorter."}}, {"type": "callout", "content": {"audioSrc": "assets/audio/smb1-l4-b7.mp3", "icon": "→", "style": "framework", "heading": "What's next", "body": "You have the mindset, the mental model, the verify habit, and the risk ladder. Time to put it all together and earn your certificate. Next: the Boss Challenge."}}]}, {"id": "smb1-l5", "title": "The Boss Challenge", "heroImage": null, "blocks": [{"type": "text", "content": {"audioSrc": "assets/audio/smb1-l5-b0.mp3", "heading": "The Boss Challenge", "body": "This is it. Six questions that pull together everything from the primer: what AI actually is, why impressive is not the same as correct, the verify before you amplify habit, and the Risk Ladder.\n\nYou will need 80% to pass and earn your Start Here certificate. There is no feedback until the end, so trust what you have learned. If you do not pass the first time, you will get a focused second chance on just the questions you missed. You have got this."}}, {"type": "knowledge-check", "content": {"heading": "The Boss Challenge", "subheading": "Six questions. 80% to pass. Answers lock in, and all feedback comes at the end.", "deferFeedback": true, "questions": [{"type": "single", "question": "Which best describes what a generative AI actually does?", "options": ["It looks up verified facts in a database.", "It predicts likely, useful sounding text from patterns it learned.", "It always tells the truth because it has read the whole internet.", "It reasons through problems exactly the way a human expert does."], "correct": 1, "feedback": {"correct": "Correct. AI is a predictor of likely text, not a knower of facts.", "incorrect": "It predicts likely, useful sounding text from patterns. It does not look up verified facts or reason like a human expert."}}, {"type": "true-false", "question": "A confident, detailed, well written AI answer is a reliable sign that the answer is correct.", "correct": false, "feedback": {"correct": "Right. Confidence and polish say nothing about accuracy. That is what makes a hallucination dangerous.", "incorrect": "False. Confidence and polish say nothing about accuracy. A made up fact can be beautifully written."}}, {"type": "single", "question": "Maya gets a precise statistic from AI with no source attached. What is the smartest next move?", "options": ["Use it. The number is specific, so it must be real.", "Throw out the whole answer. AI can never be trusted.", "Verify it against a trusted source before sharing it.", "Ask the AI if it is sure, then trust whatever it says."], "correct": 2, "feedback": {"correct": "Exactly. Verify the checkable fact against a trusted source before it leaves your screen.", "incorrect": "Verify it against a trusted source before sharing. Specific does not mean real, and asking the AI to confirm itself is not verification."}}, {"type": "multi-select", "question": "Which of these should trigger your verify before you amplify habit? Select all that apply.", "options": ["Statistics and figures", "Legal or medical claims", "Quotes and citations", "A brainstormed list of ideas you will edit yourself", "Names, dates, and prices"], "correct": [0, 1, 2, 4], "feedback": {"correct": "That is the full set of checkable, high consequence facts. Only the brainstorm is safe.", "partial": "Close. The triggers are the checkable facts: statistics, legal or medical claims, quotes and citations, and names, dates, and prices. The brainstorm is the safe one.", "incorrect": "The triggers are the checkable facts: statistics, legal or medical claims, quotes and citations, and names, dates, and prices. The brainstorm is the safe one."}}, {"type": "single", "question": "On the Risk Ladder, what decides how careful you need to be?", "options": ["How long the task takes.", "How many AI credits the task costs.", "What happens if the AI gets it wrong.", "Whether your coworkers are using AI too."], "correct": 2, "feedback": {"correct": "Yes. The cost of being wrong is the whole deciding factor.", "incorrect": "It is what happens if the AI gets it wrong. The cost of being wrong is what moves a task up or down the ladder."}}, {"type": "single", "question": "Which task belongs on the HIGH risk, keep a human in charge rung?", "options": ["Brainstorming names for a new product.", "Drafting a rough meeting outline.", "Deciding whether to fire an employee.", "Shortening a paragraph in your newsletter."], "correct": 2, "feedback": {"correct": "Correct. A decision about someone's livelihood carries legal and ethical weight that a human must own.", "incorrect": "Deciding whether to fire an employee is the high risk one. It carries legal and ethical weight a human must own. The others are low risk drafting tasks."}}]}}]}]};
+const BADGES = [{"id": "oriented", "label": "Oriented", "icon": "🧭", "lesson": 0, "desc": "Started at comfort and set your AI mindset"}, {"id": "clear-eyed", "label": "Clear-Eyed", "icon": "🔍", "lesson": 1, "desc": "Understood what AI actually is"}, {"id": "fact-checker", "label": "Fact-Checker", "icon": "✓", "lesson": 2, "desc": "Learned to verify before you amplify"}, {"id": "risk-reader", "label": "Risk Reader", "icon": "⚖️", "lesson": 3, "desc": "Sorted AI tasks by real-world risk"}, {"id": "ai-ready", "label": "AI-Ready for Business", "icon": "★", "lesson": 4, "desc": "Completed the Start Here primer"}];
+// GLOSSARY TERM COMPONENT
+// ============================================================
+function GlossaryTerm({term,children}){const def=GLOSSARY[term.toLowerCase()]||GLOSSARY[term];if(!def)return/*#__PURE__*/React.createElement(React.Fragment,null,children);return/*#__PURE__*/React.createElement("span",{className:"glossary-wrapper"},/*#__PURE__*/React.createElement("span",{className:"glossary-term",spellCheck:false},children),/*#__PURE__*/React.createElement("span",{className:"glossary-tooltip"},def));}function parseGlossary(text){if(!text||typeof text!=="string")return text;const parts=text.split(/(\[\[[^\]]+\]\])/g);return parts.map((part,i)=>{const match=part.match(/^\[\[([^\]|]+)(?:\|([^\]]+))?\]\]$/);if(match){const term=match[1];const display=match[2]||match[1];return/*#__PURE__*/React.createElement(GlossaryTerm,{key:i,term:term},display);}return part;});}// ============================================================
+function Fireworks({active}){const canvasRef=useRef(null);useEffect(()=>{if(!active)return;const canvas=canvasRef.current;if(!canvas)return;const ctx=canvas.getContext("2d");const W=canvas.width=window.innerWidth;const H=canvas.height=window.innerHeight;const COLORS=["#0F172A","#155E75","#158D80","#A7F3E7","#DB0D70","#ffffff"];const shells=[];const sparks=[];function launch(){const x=W*0.12+Math.random()*W*0.76;const targetY=H*0.06+Math.random()*H*0.36;const color=COLORS[Math.floor(Math.random()*COLORS.length)];const tf=32+Math.floor(Math.random()*22);shells.push({x,y:H,tx:x+(Math.random()-0.5)*60,vx:0,vy:(targetY-H)/tf,color,tf,f:0});}function explode(x,y,color){const n=55+Math.floor(Math.random()*40);for(let i=0;i<n;i++){const angle=Math.random()*Math.PI*2;const spd=1.4+Math.random()*4.2;sparks.push({x,y,vx:Math.cos(angle)*spd,vy:Math.sin(angle)*spd,color:Math.random()<0.2?"#ffffff":color,alpha:1,r:1.3+Math.random()*2.3,drag:0.96,gravity:0.07,fade:0.012+Math.random()*0.01});}}const launchTimes=[0,550,1050,1700,2350,3000,3600];const timers=launchTimes.map(t=>setTimeout(launch,t));let frame;const startTime=Date.now();const TOTAL_MS=6000;const animate=()=>{ctx.clearRect(0,0,W,H);for(let i=shells.length-1;i>=0;i--){const s=shells[i];s.x+=s.vx;s.y+=s.vy;s.vy+=0.13;s.f++;ctx.beginPath();ctx.arc(s.x,s.y,3.5,0,Math.PI*2);ctx.fillStyle=s.color;ctx.globalAlpha=1;ctx.fill();if(s.f>=s.tf||s.vy>=0){explode(s.x,s.y,s.color);shells.splice(i,1);}}for(let i=sparks.length-1;i>=0;i--){const p=sparks[i];p.x+=p.vx;p.y+=p.vy;p.vx*=p.drag;p.vy*=p.drag;p.vy+=p.gravity;p.alpha-=p.fade;if(p.alpha<=0){sparks.splice(i,1);continue;}ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.globalAlpha=p.alpha;ctx.fillStyle=p.color;ctx.fill();}ctx.globalAlpha=1;if(Date.now()-startTime<TOTAL_MS||shells.length>0||sparks.length>0){frame=requestAnimationFrame(animate);}};frame=requestAnimationFrame(animate);return()=>{timers.forEach(clearTimeout);cancelAnimationFrame(frame);};},[active]);if(!active)return null;return/*#__PURE__*/React.createElement("canvas",{ref:canvasRef,style:{position:"fixed",top:0,left:0,width:"100vw",height:"100vh",pointerEvents:"none",zIndex:10001}});}
+const BLOCK_TYPE_LABELS={"scenario-sort":"Risk sorting activity","reflection":"Reflection prompt","copyable-prompt":"Try-it prompt","video":"Intro video","accordion":"Expandable section","tabs":"Tabbed content","flip-cards":"Flip cards","knowledge-check":"Quiz","comparison-pick":"Comparison challenge","image-classify":"Image sorting activity"};
+function getBlockLabel(block){if(!block)return"Activity above";const heading=block.content&&(block.content.heading||block.content.introHeading);if(heading)return heading;return BLOCK_TYPE_LABELS[block.type]||"Activity above";}
+function scrollAndFlash(blockKey){const el=document.querySelector(`[data-block-key="${blockKey}"]`);if(!el)return;el.scrollIntoView({behavior:"smooth",block:"center"});el.classList.remove("flash-attention");void el.offsetWidth;el.classList.add("flash-attention");setTimeout(()=>el.classList.remove("flash-attention"),2400);}
+const styles=`
+@import url('https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,500&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --c-primary: ${THEME.colors.primary};
+  --c-primary-light: ${THEME.colors.primaryLight};
+  --c-primary-dark: ${THEME.colors.primaryDark};
+  --c-accent: ${THEME.colors.accent};
+  --c-accent-hover: ${THEME.colors.accentHover};
+  --c-accent-soft: ${THEME.colors.accentSoft};
+  --c-surface: ${THEME.colors.surface};
+  --c-surface-alt: ${THEME.colors.surfaceAlt};
+  --c-surface-warm: ${THEME.colors.surfaceWarm};
+  --c-surface-sage: ${THEME.colors.surfaceSage};
+  --c-text: ${THEME.colors.text};
+  --c-text-light: ${THEME.colors.textLight};
+  --c-text-on-primary: ${THEME.colors.textOnPrimary};
+  --c-border: ${THEME.colors.border};
+  --c-success: ${THEME.colors.success};
+  --c-error: ${THEME.colors.error};
+  --c-progress-bg: ${THEME.colors.progressBg};
+  --c-accent-energy: ${THEME.colors.accentEnergy};
+  --c-accent-energy-soft: ${THEME.colors.accentEnergySoft};
+  --f-heading: ${THEME.fonts.heading};
+  --f-body: ${THEME.fonts.body};
+  --f-mono: ${THEME.fonts.mono};
+  --c-signal: #DB0D70;
+  --c-signal-soft: #FCE7F1;
+  --shadow-card: 0 8px 26px rgba(15,23,42,.07);
+  --shadow-panel: 0 18px 50px rgba(15,23,42,.10);
+  --shadow-cta: 0 12px 28px rgba(21,94,117,.24);
+}
+
+.course-shell {
+  display: flex; min-height: 100vh;
+  background: var(--c-surface-warm);
+  font-family: var(--f-body); font-size: 19px; color: var(--c-text); line-height: 1.65;
+}
+
+/* ---- SIDEBAR ---- */
+.sidebar {
+  position: fixed; top: 0; left: 0; width: 280px; height: 100vh;
+  background: var(--c-primary-dark); color: var(--c-text-on-primary);
+  display: flex; flex-direction: column; z-index: 100;
+  transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.sidebar.collapsed { transform: translateX(-280px); }
+.sidebar-header { padding: 28px 24px 20px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+.sidebar-brand {
+  font-family: var(--f-mono); font-size: 11px; letter-spacing: 0.12em;
+  text-transform: uppercase; opacity: 0.5; margin-bottom: 4px;
+}
+.sidebar-product {
+  font-family: var(--f-heading); font-size: 20px; font-weight: 700;
+  line-height: 1.3; margin-bottom: 8px;
+}
+.sidebar-course-title {
+  font-family: var(--f-heading); font-size: 14px; font-weight: 500;
+  opacity: 0.7; margin-bottom: 8px;
+}
+.sidebar-meta {
+  font-size: 13px; opacity: 0.5;
+  display: flex; align-items: center; gap: 12px;
+}
+.sidebar-nav { flex: 1; overflow-y: auto; padding: 16px 0; }
+.sidebar-nav::-webkit-scrollbar { width: 3px; }
+.sidebar-nav::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 3px; }
+.nav-item {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 12px 24px; cursor: pointer;
+  transition: all 0.2s ease; border-left: 3px solid transparent;
+}
+.nav-item:hover { background: rgba(255,255,255,0.05); }
+.nav-item.active { background: rgba(255,255,255,0.08); border-left-color: var(--c-accent); }
+.nav-item.completed .nav-dot { background: var(--c-accent); border-color: var(--c-accent); }
+.nav-dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  border: 2px solid rgba(255,255,255,0.3); margin-top: 5px;
+  flex-shrink: 0; transition: all 0.3s ease; background: transparent;
+}
+.nav-item.active .nav-dot { border-color: var(--c-accent); box-shadow: 0 0 0 3px rgba(21,94,117,0.2); }
+.nav-label { font-size: 14px; font-weight: 500; line-height: 1.4; opacity: 0.8; }
+.nav-item.active .nav-label { opacity: 1; font-weight: 600; }
+.nav-item.locked { cursor: default; opacity: 0.35; }
+.nav-item.locked:hover { background: transparent; }
+
+.sidebar-footer {
+  padding: 16px 24px; border-top: 1px solid rgba(255,255,255,0.08);
+  font-size: 12px; opacity: 0.5;
+}
+.sidebar-progress-bar { height: 3px; background: rgba(255,255,255,0.1); margin-bottom: 8px; border-radius: 3px; overflow: hidden; }
+.sidebar-progress-fill { height: 100%; background: var(--c-accent); transition: width 0.5s ease; border-radius: 3px; }
+
+/* ---- TOGGLE ---- */
+.sidebar-toggle {
+  position: fixed; top: 18px; left: 280px; z-index: 101;
+  width: 36px; height: 36px; border-radius: 0 8px 8px 0;
+  background: var(--c-primary-dark); color: var(--c-text-on-primary);
+  border: none; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  font-size: 14px; transition: all 0.35s ease; box-shadow: 2px 2px 8px rgba(0,0,0,0.15);
+}
+.sidebar-toggle.shifted { left: 0; }
+
+/* ---- MAIN ---- */
+.main-content {
+  flex: 1; margin-left: 280px;
+  transition: margin-left 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.main-content.expanded { margin-left: 0; }
+
+/* ---- PROGRESS BAR (TOP) ---- */
+.top-progress {
+  position: fixed; top: 0; right: 0; left: 280px;
+  height: 4px; background: var(--c-progress-bg); z-index: 90;
+  transition: left 0.35s ease;
+}
+.top-progress.expanded { left: 0; }
+.top-progress-fill { height: 100%; background: var(--c-accent); transition: width 0.3s ease; }
+
+/* ---- HERO ---- */
+.course-hero {
+  background: var(--c-primary-dark);
+  color: var(--c-text-on-primary); padding: 80px 60px 70px; position: relative; overflow: hidden;
+}
+.course-hero::before {
+  content: ''; position: absolute; top: -40%; right: -15%;
+  width: 500px; height: 500px;
+  background: transparent; border-radius: 50%;
+}
+.course-hero::after {
+  content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 80px;
+  background: transparent;
+}
+.hero-eyebrow {
+  font-family: var(--f-mono); font-size: 12px; letter-spacing: 0.15em;
+  text-transform: uppercase; opacity: 0.6; margin-bottom: 16px;
+}
+.hero-title {
+  font-family: var(--f-heading); font-size: clamp(28px, 4vw, 44px);
+  font-weight: 700; line-height: 1.2; margin-bottom: 14px; max-width: 600px;
+}
+.hero-subtitle {
+  font-size: 20px; opacity: 0.85; max-width: 580px; line-height: 1.6; margin-bottom: 28px;
+}
+.hero-meta-row { display: flex; gap: 24px; font-size: 14px; opacity: 0.6; }
+.hero-meta-item { display: flex; align-items: center; gap: 6px; }
+
+/* ---- LESSON SECTIONS ---- */
+.lesson-section { padding: 0 0 20px; }
+.lesson-enter { animation: lessonFadeIn 0.6s ease both; }
+.lesson-hidden { display: none; }
+@keyframes lessonFadeIn { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+.lesson-header { padding: 50px 60px 30px; position: relative; }
+.lesson-number {
+  font-family: var(--f-mono); font-size: 12px; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--c-accent); margin-bottom: 8px; font-weight: 500;
+}
+.lesson-title {
+  font-family: var(--f-heading); font-size: clamp(24px, 3vw, 34px);
+  font-weight: 700; color: var(--c-primary-dark); line-height: 1.2;
+}
+.lesson-divider { width: 50px; height: 3px; background: var(--c-accent); margin-top: 16px; border-radius: 2px; }
+
+/* ---- LESSON HERO IMAGE ---- */
+.lesson-hero-image {
+  width: 100%; max-height: 320px; overflow: hidden;
+  position: relative; margin-bottom: -10px;
+}
+.lesson-hero-image img {
+  width: 100%; height: 320px; object-fit: cover; display: block;
+}
+.lesson-hero-image.placeholder {
+  background: var(--c-surface-sage);
+  height: 200px; display: flex; align-items: center; justify-content: center;
+  border-bottom: 2px dashed var(--c-border);
+}
+.placeholder-label {
+  font-family: var(--f-mono); font-size: 12px; color: var(--c-text-light);
+  text-align: center; padding: 20px; max-width: 500px; line-height: 1.6;
+  background: rgba(255,255,255,0.7); border-radius: 8px; padding: 16px 24px;
+}
+.placeholder-label strong { display: block; margin-bottom: 6px; color: var(--c-primary); }
+
+/* ---- CONTINUE BUTTON ---- */
+.lesson-continue-wrapper { max-width: 760px; margin: 0 auto; padding: 20px 60px 0; text-align: center; }
+.lesson-continue-btn {
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 16px 36px;
+  background: var(--c-accent);
+  color: white; border: none; border-radius: 12px;
+  font-family: var(--f-heading); font-size: 16px; font-weight: 700;
+  cursor: pointer; transition: all 0.25s ease;
+  box-shadow: 0 4px 14px rgba(21,94,117,0.25);
+}
+.lesson-continue-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(21,94,117,0.35); }
+.lesson-continue-btn:active { transform: translateY(0); }
+.lesson-continue-btn.locked { background: var(--c-surface-sage); color: var(--c-primary-light); box-shadow: none; cursor: not-allowed; transform: none; }
+.lesson-continue-btn.locked:hover { transform: none; box-shadow: none; }
+.continue-arrow { font-size: 18px; transition: transform 0.2s ease; }
+.lesson-continue-btn:hover .continue-arrow { transform: translateX(4px); }
+.lesson-continue-finish {
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 14px 32px; background: var(--c-surface); border: 2px solid var(--c-success);
+  color: var(--c-success); border-radius: 12px;
+  font-family: var(--f-heading); font-size: 16px; font-weight: 700;
+}
+.lesson-end-divider {
+  width: 100%; height: 1px;
+  background: var(--c-border); margin-top: 48px;
+}
+
+/* ---- BLOCKS ---- */
+.block-container {
+  max-width: 760px; margin: 0 auto; padding: 0 60px 36px;
+  opacity: 0; transform: translateY(24px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+.block-container.visible { opacity: 1; transform: translateY(0); }
+
+/* Full-width image override */
+.block-container.full-width-block { max-width: 100%; padding: 0 0 36px; }
+
+/* ---- TEXT BLOCK ---- */
+.block-text h3 {
+  font-family: var(--f-heading); font-size: 24px; font-weight: 700;
+  color: var(--c-primary-dark); margin-bottom: 14px; line-height: 1.3;
+}
+.block-text p { font-size: 19px; line-height: 1.8; color: var(--c-text); white-space: pre-line; }
+
+/* ---- STATEMENT BLOCK (NEW) ---- */
+.block-statement {
+  border-radius: 16px; padding: 40px 36px; position: relative; overflow: hidden;
+}
+.block-statement.style-primary {
+  background: var(--c-primary-dark);
+  color: var(--c-text-on-primary);
+}
+.block-statement.style-accent {
+  background: var(--c-accent);
+  color: white;
+}
+.block-statement.style-sage {
+  background: var(--c-surface-sage); color: var(--c-primary-dark);
+}
+.block-statement.has-image { display: flex; align-items: center; gap: 32px; }
+.statement-text {
+  font-family: var(--f-heading); font-size: 22px; font-weight: 700;
+  line-height: 1.4; flex: 1;
+}
+.statement-image {
+  width: 200px; height: 200px; border-radius: 12px; object-fit: cover; flex-shrink: 0;
+}
+.statement-image-placeholder {
+  width: 200px; height: 200px; border-radius: 12px; flex-shrink: 0;
+  background: rgba(255,255,255,0.15); display: flex; align-items: center; justify-content: center;
+  font-family: var(--f-mono); font-size: 11px; padding: 16px;
+  text-align: center; line-height: 1.5; opacity: 0.7;
+}
+
+/* ---- IMAGE BLOCK (NEW) ---- */
+.block-image { border-radius: 12px; overflow: hidden; }
+.block-image.layout-centered { text-align: center; }
+.block-image.layout-full-width { border-radius: 0; }
+.block-image img { width: 100%; display: block; }
+.block-image.layout-centered img { border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+.image-caption {
+  font-family: var(--f-body); font-size: 14px; color: var(--c-text-light);
+  margin-top: 12px; line-height: 1.5; text-align: center; font-style: italic;
+}
+
+/* Image + text layout */
+.block-image.layout-image-text { display: flex; gap: 28px; align-items: center; }
+.block-image.layout-image-text.pos-right { flex-direction: row-reverse; }
+.image-text-img { flex: 1; min-width: 0; }
+.image-text-img img { border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+.image-text-content {
+  flex: 1; font-size: 16px; line-height: 1.7; color: var(--c-text);
+}
+
+/* Image placeholder */
+.image-placeholder {
+  background: var(--c-surface-sage);
+  border: 2px dashed var(--c-border); border-radius: 12px;
+  padding: 32px 24px; text-align: center; min-height: 200px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+}
+.block-image.layout-full-width .image-placeholder { border-radius: 0; }
+.placeholder-icon { font-size: 36px; opacity: 0.4; }
+.placeholder-alt {
+  font-family: var(--f-body); font-size: 14px; font-weight: 500;
+  color: var(--c-primary); max-width: 400px; line-height: 1.5;
+}
+.placeholder-prompt {
+  font-family: var(--f-mono); font-size: 11px; color: var(--c-text-light);
+  max-width: 500px; line-height: 1.6; background: rgba(255,255,255,0.6);
+  padding: 10px 16px; border-radius: 6px;
+}
+
+/* ---- CALLOUT BLOCK ---- */
+.block-callout {
+  background: var(--c-surface); border-radius: 12px;
+  padding: 28px 30px; border-left: 4px solid var(--c-accent);
+  box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+}
+.block-callout.style-framework { border-left-color: var(--c-primary); background: var(--c-accent-soft); }
+.block-callout.style-action { border-left-color: var(--c-success); background: #eef6f0; }
+.callout-header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.callout-icon { font-size: 22px; }
+.callout-heading { font-family: var(--f-heading); font-size: 18px; font-weight: 700; color: var(--c-primary-dark); }
+.callout-body { font-size: 15px; line-height: 1.7; color: var(--c-text); }
+
+/* ---- ACCORDION ---- */
+.block-accordion h3 { font-family: var(--f-heading); font-size: 22px; font-weight: 700; color: var(--c-primary-dark); margin-bottom: 18px; }
+.accordion-item {
+  background: var(--c-surface); border-radius: 10px; margin-bottom: 8px;
+  overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+  border: 1px solid var(--c-border); transition: border-color 0.2s ease;
+}
+.accordion-item.open { border-color: var(--c-accent); }
+.accordion-trigger {
+  width: 100%; padding: 18px 22px; background: none; border: none;
+  font-family: var(--f-body); font-size: 16px; font-weight: 600;
+  color: var(--c-text); cursor: pointer; display: flex;
+  align-items: center; justify-content: space-between; text-align: left;
+}
+.accordion-trigger:hover { color: var(--c-accent); }
+.accordion-chevron { font-size: 16px; transition: transform 0.3s ease; color: var(--c-accent); flex-shrink: 0; margin-left: 12px; }
+.accordion-item.open .accordion-chevron { transform: rotate(180deg); }
+.accordion-panel { max-height: 0; overflow: hidden; transition: max-height 0.35s ease, padding 0.35s ease; padding: 0 22px; }
+.accordion-item.open .accordion-panel { max-height: 400px; padding: 0 22px 20px; }
+.accordion-panel p { font-size: 18px; line-height: 1.7; color: var(--c-text-light); }
+
+/* ---- TABS ---- */
+.block-tabs h3 { font-family: var(--f-heading); font-size: 22px; font-weight: 700; color: var(--c-primary-dark); margin-bottom: 18px; }
+.tabs-header { display: flex; gap: 4px; background: var(--c-surface-sage); border-radius: 10px 10px 0 0; padding: 4px; }
+.tab-button {
+  flex: 1; padding: 14px 16px; background: none; border: none;
+  font-family: var(--f-body); font-size: 14px; font-weight: 600;
+  color: var(--c-text-light); cursor: pointer; border-radius: 8px;
+  transition: all 0.25s ease; display: flex; align-items: center;
+  justify-content: center; gap: 6px;
+}
+.tab-button.active { background: var(--c-surface); color: var(--c-primary-dark); box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+.tab-button:hover:not(.active) { color: var(--c-text); }
+.tab-icon { font-size: 16px; }
+.tabs-panel {
+  background: var(--c-surface); padding: 28px; border-radius: 0 0 10px 10px;
+  border: 1px solid var(--c-border); border-top: none; min-height: 140px;
+}
+.tabs-panel p { font-size: 18px; line-height: 1.7; color: var(--c-text); margin-bottom: 14px; }
+.tab-highlight {
+  display: inline-block; background: var(--c-accent-soft);
+  border: 1px solid rgba(21,94,117,0.25); color: var(--c-accent-hover);
+  padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; font-family: var(--f-mono);
+}
+.tabs-panel.has-tab-image { display: flex; flex-direction: column; padding: 0; }
+.tabs-panel-text { padding: 24px 28px; }
+.tabs-panel.has-tab-image .tabs-panel-text p { margin-bottom: 14px; }
+.tabs-panel-image {
+  width: 100%; height: 220px; object-fit: cover; display: block;
+  border-radius: 0 0 10px 10px;
+  order: -1;
+  border-bottom: 1px solid var(--c-border);
+}
+@media (max-width: 600px) {
+  .tabs-panel-image { height: 180px; }
+}
+
+/* ---- NUMBERED LIST ---- */
+.block-numbered h3 { font-family: var(--f-heading); font-size: 22px; font-weight: 700; color: var(--c-primary-dark); margin-bottom: 24px; }
+.numbered-item { display: flex; gap: 20px; margin-bottom: 24px; align-items: flex-start; }
+.numbered-circle {
+  width: 44px; height: 44px; border-radius: 50%;
+  background: var(--c-primary);
+  color: var(--c-text-on-primary); display: flex; align-items: center; justify-content: center;
+  font-family: var(--f-heading); font-size: 18px; font-weight: 700; flex-shrink: 0;
+}
+.numbered-content { flex: 1; padding-top: 2px; }
+.numbered-content h4 { font-family: var(--f-heading); font-size: 17px; font-weight: 700; color: var(--c-primary-dark); margin-bottom: 6px; }
+.numbered-content p { font-size: 18px; line-height: 1.7; color: var(--c-text-light); }
+
+/* ---- CARDS ---- */
+.block-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+.content-card {
+  background: var(--c-surface); border-radius: 12px; padding: 24px;
+  border: 1px solid var(--c-border); box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+  transition: all 0.3s ease; display: flex; flex-direction: column;
+}
+.content-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,0.08); border-color: var(--c-accent); }
+.card-icon { font-size: 28px; margin-bottom: 12px; }
+.card-title { font-family: var(--f-heading); font-size: 17px; font-weight: 700; color: var(--c-primary-dark); margin-bottom: 8px; }
+.card-body { font-size: 14px; line-height: 1.65; color: var(--c-text-light); flex: 1; margin-bottom: 14px; }
+.card-metric {
+  font-family: var(--f-mono); font-size: 12px; font-weight: 500;
+  color: var(--c-accent-hover); background: var(--c-accent-soft);
+  padding: 6px 12px; border-radius: 6px; display: inline-block;
+}
+
+/* ---- FLIP CARDS ---- */
+.block-flip-cards h3 { font-family: var(--f-heading); font-size: 22px; font-weight: 700; color: var(--c-primary-dark); margin-bottom: 6px; }
+.block-flip-cards .flip-subheading { font-size: 15px; color: var(--c-text-light); margin-bottom: 24px; }
+.flip-cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px; }
+.flip-card-wrapper { perspective: 1000px; cursor: pointer; }
+.flip-card-inner { position: relative; width: 100%; transition: transform 0.6s cubic-bezier(0.4,0,0.2,1); transform-style: preserve-3d; }
+.flip-card-wrapper.flipped .flip-card-inner { transform: rotateY(180deg); }
+.flip-card-face { width: 100%; backface-visibility: hidden; border-radius: 14px; display: flex; flex-direction: column; padding: 28px 24px; }
+.flip-card-back { position: absolute; top: 0; left: 0; height: 100%; }
+.flip-card-front { position: relative; min-height: 100%; background: var(--c-surface-alt); border: 2px solid #e8c4c4; }
+.flip-card-back { background: var(--c-accent-soft); border: 2px solid #b4d9be; transform: rotateY(180deg); }
+.flip-label {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-family: var(--f-mono); font-size: 11px; letter-spacing: 0.1em;
+  text-transform: uppercase; font-weight: 600; padding: 5px 12px;
+  border-radius: 6px; margin-bottom: 18px; align-self: flex-start;
+}
+.flip-card-front .flip-label { background: rgba(196,75,75,0.12); color: #a33; }
+.flip-card-back .flip-label { background: rgba(58,138,92,0.12); color: #2a6b42; }
+.flip-card-text { font-size: 18px; line-height: 1.65; color: var(--c-text); flex: 1; }
+.flip-card-front .flip-card-text { font-size: 18px; font-family: var(--f-heading); color: #8b3a3a; font-weight: 600; display: flex; align-items: center; }
+.flip-hint {
+  font-family: var(--f-mono); font-size: 11px; text-transform: uppercase;
+  letter-spacing: 0.08em; opacity: 0.4; margin-top: 14px;
+  text-align: center; display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+
+/* ---- KNOWLEDGE CHECK ---- */
+.quiz-question-card {
+  background: var(--c-surface); border-radius: 14px; padding: 32px;
+  margin-bottom: 24px; border: 1px solid var(--c-border); box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+}
+.quiz-q-number {
+  font-family: var(--f-mono); font-size: 11px; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--c-accent); margin-bottom: 10px; font-weight: 500;
+}
+.quiz-q-text { font-family: var(--f-heading); font-size: 20px; font-weight: 700; color: var(--c-primary-dark); margin-bottom: 22px; line-height: 1.35; }
+.quiz-options { display: flex; flex-direction: column; gap: 10px; }
+.quiz-option {
+  display: flex; align-items: center; gap: 14px; padding: 16px 20px;
+  background: var(--c-surface-alt); border: 2px solid transparent; border-radius: 10px;
+  cursor: pointer; transition: all 0.2s ease; font-family: var(--f-body);
+  font-size: 15px; text-align: left; width: 100%; color: var(--c-text);
+}
+.quiz-option:hover:not(.answered) { background: var(--c-surface); border-color: var(--c-accent); }
+.quiz-option.selected.correct { background: #edf7f0; border-color: var(--c-success); color: #2a6b42; }
+.quiz-option.selected.incorrect { background: #fdf0f0; border-color: var(--c-error); color: #8b3a3a; }
+.quiz-option.answered.show-correct { background: #fffaf0; border: 2px dashed #d49b1b; color: #7a5a14; }
+.quiz-option.answered.locked-in {
+  background: #f4f6fa; border-color: var(--c-primary); color: var(--c-primary-dark);
+  font-weight: 600;
+}
+.quiz-option.answered.locked-in.selected .quiz-radio {
+  border-color: var(--c-primary); background: var(--c-primary); color: #fff;
+}
+.quiz-option.ms-submitted.ms-locked-in {
+  background: #f4f6fa; border-color: var(--c-primary); color: var(--c-primary-dark);
+  font-weight: 600;
+}
+.quiz-option.ms-submitted.ms-locked-in .quiz-checkbox {
+  border-color: var(--c-primary); background: var(--c-primary); color: #fff;
+}
+.tf-btn.tf-answered.tf-locked-in {
+  background: #f4f6fa; border-color: var(--c-primary); color: var(--c-primary-dark);
+  font-weight: 600;
+}
+.boss-progress-banner {
+  display: flex; align-items: flex-start; gap: 14px;
+  background: var(--c-surface-alt); border-left: 4px solid var(--c-primary);
+  border-radius: 10px; padding: 14px 18px; margin: 0 0 24px;
+}
+.boss-progress-icon { font-size: 24px; line-height: 1.2; flex-shrink: 0; }
+.boss-progress-title {
+  font-family: var(--f-heading); font-size: 15px; font-weight: 700;
+  color: var(--c-primary-dark); margin-bottom: 2px;
+}
+.boss-progress-sub { font-size: 13px; line-height: 1.5; color: var(--c-text-light); }
+.quiz-option.answered { cursor: default; }
+.quiz-radio {
+  width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--c-border);
+  flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s ease; font-size: 13px;
+}
+.quiz-option.selected.correct .quiz-radio { border-color: var(--c-success); background: var(--c-success); color: white; }
+.quiz-option.selected.incorrect .quiz-radio { border-color: var(--c-error); background: var(--c-error); color: white; }
+.quiz-option.answered.show-correct .quiz-radio { border: 2px dashed #d49b1b; background: transparent; color: #d49b1b; }
+.quiz-feedback {
+  margin-top: 16px; padding: 16px 20px; border-radius: 10px;
+  font-size: 15px; line-height: 1.6; animation: fadeSlideIn 0.3s ease;
+}
+.quiz-feedback.correct { background: #edf7f0; border-left: 4px solid var(--c-success); color: #2a6b42; }
+.quiz-feedback.incorrect { background: #fdf0f0; border-left: 4px solid var(--c-error); color: #8b3a3a; }
+
+.quiz-score-summary {
+  background: var(--c-primary-dark);
+  border-radius: 14px; padding: 36px; text-align: center; color: var(--c-text-on-primary); margin-top: 8px;
+}
+.score-label { font-family: var(--f-mono); font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.6; margin-bottom: 8px; }
+.score-value { font-family: var(--f-heading); font-size: 48px; font-weight: 700; margin-bottom: 8px; }
+.score-message { font-size: 16px; opacity: 0.85; max-width: 400px; margin: 0 auto; }
+.score-badge { display: inline-block; margin-top: 18px; padding: 8px 24px; background: var(--c-accent); color: white; border-radius: 24px; font-weight: 700; font-size: 14px; }
+
+/* ---- COURSE COMPLETE ---- */
+.course-complete { text-align: center; padding: 70px 40px 80px; max-width: 560px; margin: 0 auto; }
+.complete-icon { font-size: 56px; margin-bottom: 20px; animation: popIn 0.5s cubic-bezier(0.175,0.885,0.32,1.275); }
+.complete-heading { font-family: var(--f-heading); font-size: 32px; font-weight: 700; color: var(--c-primary-dark); margin-bottom: 12px; }
+.complete-text { font-size: 17px; color: var(--c-text-light); line-height: 1.7; }
+
+@keyframes fadeSlideIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes popIn { 0% { transform: scale(0); } 80% { transform: scale(1.15); } 100% { transform: scale(1); } }
+
+/* ---- IMAGE CLASSIFY BLOCK ---- */
+.block-image-classify h3 {
+  font-family: var(--f-heading); font-size: 22px; font-weight: 700;
+  color: var(--c-primary-dark); margin-bottom: 6px;
+}
+.classify-subheading {
+  font-size: 15px; color: var(--c-text-light); margin-bottom: 24px; line-height: 1.5;
+}
+.classify-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.classify-item {
+  background: var(--c-surface); border-radius: 14px; overflow: hidden;
+  border: 2px solid var(--c-border); transition: all 0.3s ease;
+}
+.classify-item.answered-correct { border-color: var(--c-success); }
+.classify-item.answered-incorrect { border-color: var(--c-error); }
+.classify-item img { width: 100%; height: 200px; object-fit: cover; display: block; }
+.classify-buttons { display: flex; gap: 0; }
+.classify-btn {
+  flex: 1; padding: 12px 8px; border: none; cursor: pointer;
+  font-family: var(--f-heading); font-size: 14px; font-weight: 700;
+  transition: all 0.2s ease; background: var(--c-surface-alt); color: var(--c-text-light);
+}
+.classify-btn:first-child { border-right: 1px solid var(--c-border); }
+.classify-btn:hover:not(.answered) { background: var(--c-primary); color: white; }
+.classify-btn.answered { cursor: default; }
+.classify-btn.selected-correct { background: var(--c-success); color: white; }
+.classify-btn.selected-incorrect { background: var(--c-error); color: white; }
+.classify-btn.was-correct { background: #edf7f0; color: var(--c-success); font-weight: 700; }
+.classify-result-icon { margin-right: 4px; }
+.classify-summary {
+  margin-top: 20px; padding: 20px 24px; border-radius: 12px;
+  font-size: 15px; line-height: 1.65; animation: fadeSlideIn 0.4s ease;
+}
+.classify-summary.perfect { background: #edf7f0; border-left: 4px solid var(--c-success); color: #2a6b42; }
+.classify-summary.partial { background: var(--c-accent-soft); border-left: 4px solid var(--c-accent); color: var(--c-text); }
+.classify-score {
+  font-family: var(--f-heading); font-size: 20px; font-weight: 700; margin-bottom: 8px;
+}
+@media (max-width: 600px) {
+  .classify-grid { grid-template-columns: 1fr; }
+  .classify-item img { height: 180px; }
+}
+
+/* ---- COMPARISON PICK BLOCK ---- */
+.block-comparison-pick h3 {
+  font-family: var(--f-heading); font-size: 22px; font-weight: 700;
+  color: var(--c-primary-dark); margin-bottom: 6px;
+}
+.comparison-subheading {
+  font-size: 15px; color: var(--c-text-light); margin-bottom: 24px; line-height: 1.5;
+}
+.comparison-options { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.comparison-card {
+  background: var(--c-surface); border-radius: 14px; padding: 24px;
+  border: 2px solid var(--c-border); cursor: pointer;
+  transition: all 0.25s ease; position: relative;
+}
+.comparison-card:hover:not(.answered) {
+  border-color: var(--c-primary); transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+}
+.comparison-card.answered { cursor: default; }
+.comparison-card.selected.correct-pick {
+  border-color: var(--c-success); background: #f0f8f3;
+}
+.comparison-card.selected.incorrect-pick {
+  border-color: var(--c-error); background: #fdf0f0;
+}
+.comparison-card.answered.is-correct:not(.selected) {
+  border-color: var(--c-success); background: #f0f8f3;
+}
+.comparison-card-label {
+  font-family: var(--f-mono); font-size: 11px; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--c-primary); font-weight: 600;
+  margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between;
+}
+.comparison-card-label .pick-result {
+  font-size: 16px;
+}
+.comparison-card-text {
+  font-size: 15px; line-height: 1.65; color: var(--c-text);
+}
+.comparison-feedback {
+  margin-top: 20px; padding: 20px 24px; border-radius: 12px;
+  font-size: 15px; line-height: 1.65; animation: fadeSlideIn 0.4s ease;
+}
+.comparison-feedback.correct-feedback {
+  background: #edf7f0; border-left: 4px solid var(--c-success); color: #2a6b42;
+}
+.comparison-feedback.incorrect-feedback {
+  background: #fdf0f0; border-left: 4px solid var(--c-error); color: #8b3a3a;
+}
+.comparison-feedback.has-image {
+  display: flex; align-items: center; gap: 20px;
+}
+.comparison-feedback-img {
+  width: 140px; height: 140px; border-radius: 12px; object-fit: cover; flex-shrink: 0;
+}
+.comparison-feedback-img-placeholder {
+  width: 140px; height: 140px; border-radius: 12px; flex-shrink: 0;
+  background: rgba(255,255,255,0.5); display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-family: var(--f-mono); text-align: center; padding: 10px;
+}
+.comparison-feedback-text { flex: 1; }
+@media (max-width: 600px) {
+  .comparison-options { grid-template-columns: 1fr; }
+}
+
+/* ---- GLOSSARY TOOLTIPS ---- */
+.glossary-wrapper { position: relative; display: inline; }
+.glossary-term {
+  color: var(--c-primary); font-weight: 600;
+  border-bottom: 2px dotted var(--c-accent);
+  cursor: help; transition: color 0.2s ease;
+}
+.glossary-term:hover { color: var(--c-accent); }
+.glossary-tooltip {
+  position: absolute; bottom: calc(100% + 8px); left: 50%;
+  transform: translateX(-50%) translateY(4px); z-index: 50;
+  background: var(--c-primary-dark); color: white;
+  padding: 12px 16px; border-radius: 10px;
+  font-size: 13px; font-weight: 400; line-height: 1.55;
+  width: 280px; max-width: 90vw;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+  pointer-events: none;
+  opacity: 0; visibility: hidden;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+.glossary-wrapper:hover .glossary-tooltip {
+  opacity: 1; visibility: visible;
+  transform: translateX(-50%) translateY(0);
+}
+.glossary-tooltip::after {
+  content: ''; position: absolute; top: 100%; left: 50%;
+  transform: translateX(-50%);
+  border: 6px solid transparent; border-top-color: var(--c-primary-dark);
+}
+
+/* ---- WELCOME SCREEN ---- */
+.welcome-overlay {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background: var(--c-primary-dark);
+  z-index: 10000; display: flex; align-items: center; justify-content: center;
+  animation: fadeSlideIn 0.5s ease;
+}
+.welcome-card {
+  background: var(--c-surface); border-radius: 24px; padding: 48px 40px;
+  max-width: 440px; width: 90%; text-align: center;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  animation: popIn 0.6s cubic-bezier(0.175,0.885,0.32,1.275);
+}
+.welcome-emoji { font-size: 56px; margin-bottom: 16px; }
+.welcome-title {
+  font-family: var(--f-heading); font-size: 28px; font-weight: 700;
+  color: var(--c-primary-dark); margin-bottom: 8px;
+}
+.welcome-sub { font-size: 16px; color: var(--c-text-light); margin-bottom: 28px; line-height: 1.5; }
+.welcome-input {
+  width: 100%; padding: 16px 20px; border: 2px solid var(--c-border);
+  border-radius: 12px; font-family: var(--f-body); font-size: 18px;
+  text-align: center; color: var(--c-text); outline: none;
+  transition: border-color 0.2s ease;
+}
+.welcome-input:focus { border-color: var(--c-accent); }
+.welcome-input::placeholder { color: var(--c-border); }
+.welcome-btn {
+  margin-top: 20px; padding: 16px 48px;
+  background: var(--c-accent);
+  color: white; border: none; border-radius: 12px;
+  font-family: var(--f-heading); font-size: 18px; font-weight: 700;
+  cursor: pointer; transition: all 0.25s ease;
+  box-shadow: 0 4px 14px rgba(21,94,117,0.25);
+}
+.welcome-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(21,94,117,0.35); }
+.welcome-btn:disabled { opacity: 0.4; cursor: default; transform: none; box-shadow: none; }
+
+/* ---- TERMS ---- */
+.terms-box {
+  background: var(--c-surface-alt); border-radius: 10px; padding: 16px 18px;
+  margin-top: 20px; text-align: left; max-height: 160px; overflow-y: auto;
+  border: 1px solid var(--c-border); font-size: 12px; line-height: 1.65;
+  color: var(--c-text-light);
+}
+.terms-box::-webkit-scrollbar { width: 4px; }
+.terms-box::-webkit-scrollbar-thumb { background: var(--c-border); border-radius: 4px; }
+.terms-box h4 { font-family: var(--f-heading); font-size: 13px; font-weight: 700; color: var(--c-text); margin: 0 0 6px; }
+.terms-box p { margin: 0 0 10px; }
+.terms-box p:last-child { margin-bottom: 0; }
+.terms-agree {
+  display: flex; align-items: flex-start; gap: 10px;
+  margin-top: 16px; text-align: left; cursor: pointer;
+}
+.terms-agree input[type="checkbox"] {
+  width: 20px; height: 20px; margin-top: 2px; flex-shrink: 0;
+  accent-color: var(--c-accent); cursor: pointer;
+}
+.terms-agree label {
+  font-size: 13px; color: var(--c-text); line-height: 1.5; cursor: pointer;
+}
+
+/* ---- BADGE STYLES ---- */
+.nav-badge-icon {
+  font-size: 14px; animation: popIn 0.4s ease;
+}
+.badge-earned-toast {
+  position: fixed; bottom: 32px; right: 32px; z-index: 200;
+  background: var(--c-surface); border-radius: 16px; padding: 20px 24px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.15); border: 2px solid var(--c-accent);
+  display: flex; align-items: center; gap: 14px; max-width: 320px;
+  animation: badgeSlideIn 0.5s cubic-bezier(0.175,0.885,0.32,1.275);
+}
+@keyframes badgeSlideIn {
+  from { opacity: 0; transform: translateY(40px) scale(0.9); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.badge-toast-icon { font-size: 36px; }
+.badge-toast-info { flex: 1; }
+.badge-toast-label {
+  font-family: var(--f-mono); font-size: 10px; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--c-accent); margin-bottom: 2px;
+}
+.badge-toast-name { font-family: var(--f-heading); font-size: 16px; font-weight: 700; color: var(--c-primary-dark); }
+
+/* ---- COMPLETION BADGES GRID ---- */
+.completion-badges { display: flex; gap: 16px; justify-content: center; margin: 28px 0 8px; flex-wrap: wrap; }
+.completion-badge {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  background: var(--c-surface-alt); border-radius: 12px; padding: 16px 14px;
+  min-width: 90px; animation: popIn 0.5s ease both;
+}
+.completion-badge:nth-child(2) { animation-delay: 0.1s; }
+.completion-badge:nth-child(3) { animation-delay: 0.2s; }
+.completion-badge:nth-child(4) { animation-delay: 0.3s; }
+.completion-badge-icon { font-size: 32px; }
+.completion-badge-label { font-family: var(--f-mono); font-size: 10px; color: var(--c-text-light); text-align: center; }
+.completion-name {
+  font-family: var(--f-heading); font-size: 24px; font-weight: 700;
+  color: var(--c-accent); margin-bottom: 4px;
+}
+
+/* ---- RESPONSIVE ---- */
+@media (max-width: 900px) {
+  .sidebar { transform: translateX(-280px); }
+  .sidebar.open { transform: translateX(0); }
+  .sidebar-toggle { left: 0 !important; }
+  .sidebar-toggle.sidebar-open { left: 280px !important; }
+  .main-content { margin-left: 0 !important; }
+  .top-progress { left: 0 !important; }
+  .course-hero { padding: 60px 28px 50px; }
+  .lesson-header { padding: 40px 28px 24px; }
+  .block-container { padding: 0 28px 30px; }
+  .block-container.full-width-block { padding: 0 0 30px; }
+  .hero-title { font-size: 28px; }
+  .block-statement.has-image { flex-direction: column; }
+  .statement-image, .statement-image-placeholder { width: 100%; height: 160px; }
+  .block-image.layout-image-text { flex-direction: column !important; }
+}
+@media (max-width: 600px) {
+  .block-cards { grid-template-columns: 1fr; }
+  .flip-cards-grid { grid-template-columns: 1fr; }
+  .tabs-header { flex-direction: column; }
+  .hero-meta-row { flex-direction: column; gap: 8px; }
+}
+
+/* ---- MULTI-SELECT QUESTION TYPE ---- */
+.quiz-option.multi-select { position: relative; }
+.quiz-checkbox {
+  width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--c-border);
+  flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s ease; font-size: 13px;
+}
+.quiz-option.selected .quiz-checkbox {
+  border-color: var(--c-primary); background: var(--c-primary); color: white;
+}
+.quiz-option.ms-submitted.ms-correct .quiz-checkbox { border-color: var(--c-success); background: var(--c-success); color: white; }
+.quiz-option.ms-submitted.ms-incorrect .quiz-checkbox { border-color: var(--c-error); background: var(--c-error); color: white; }
+.quiz-option.ms-submitted.ms-missed .quiz-checkbox { border: 2px dashed #d49b1b; background: transparent; color: #d49b1b; }
+.quiz-option.ms-submitted.ms-correct { background: #edf7f0; border-color: var(--c-success); color: #2a6b42; }
+.quiz-option.ms-submitted.ms-incorrect { background: #fdf0f0; border-color: var(--c-error); color: #8b3a3a; }
+.quiz-option.ms-submitted.ms-missed { background: #fffaf0; border: 2px dashed #d49b1b; color: #7a5a14; }
+.quiz-option.ms-submitted { cursor: default; }
+.ms-submit-btn {
+  margin-top: 12px; padding: 12px 28px;
+  background: var(--c-accent);
+  color: white; border: none; border-radius: 10px;
+  font-family: var(--f-heading); font-size: 15px; font-weight: 700;
+  cursor: pointer; transition: all 0.2s ease;
+}
+.ms-submit-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(21,94,117,0.25); }
+.ms-submit-btn:disabled { opacity: 0.4; cursor: default; transform: none; box-shadow: none; }
+.ms-hint {
+  font-family: var(--f-mono); font-size: 11px; color: var(--c-text-light);
+  margin-top: 8px; letter-spacing: 0.03em;
+}
+/* ---- INTERACTION HINTS ---- */
+.interaction-hint {
+  font-family: var(--f-mono); font-size: 12px; letter-spacing: 0.08em;
+  color: var(--c-text-light); opacity: 0.65;
+  display: flex; align-items: center; gap: 6px;
+  margin-bottom: 14px; margin-top: 2px;
+}
+/* ---- GATE PILL (legacy) ---- */
+.gate-pill {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: #fef7e6; border: 1px solid #d49b1b; color: #7a5a14;
+  border-radius: 100px; padding: 10px 20px;
+  font-family: var(--f-mono); font-size: 12px; letter-spacing: 0.04em;
+  animation: fadeSlideIn 0.3s ease; margin-top: 12px;
+}
+/* ---- GATE REMINDER WITH MISSING-ITEM LIST ---- */
+.gate-reminder {
+  max-width: 560px; margin: 12px auto 0; padding: 14px 16px;
+  background: #fef7e6; border-left: 4px solid #d49b1b; border-radius: 8px;
+  display: flex; align-items: flex-start; gap: 10px;
+  font-size: 14px; line-height: 1.5; color: #6b4f12; text-align: left;
+  animation: fadeSlideIn 0.3s ease;
+}
+.gate-reminder-icon { font-size: 18px; line-height: 1.4; flex-shrink: 0; }
+.gate-reminder-body { flex: 1; }
+.gate-reminder-title { font-weight: 700; margin-bottom: 8px; }
+.gate-missing-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.gate-missing-item {
+  display: flex; align-items: center; gap: 10px;
+  width: 100%; text-align: left;
+  background: #fff; border: 1px solid #e0c280;
+  color: #6b4f12; font: inherit; font-size: 14px; font-weight: 600;
+  padding: 10px 12px; border-radius: 8px; cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, transform 0.1s;
+}
+.gate-missing-item:hover {
+  background: #fffbe6; border-color: #d49b1b; transform: translateX(2px);
+}
+.gate-missing-arrow {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 22px; height: 22px; border-radius: 50%;
+  background: #fde9b8; color: #d49b1b;
+  font-size: 13px; font-weight: 700; flex-shrink: 0;
+}
+.gate-missing-jump {
+  margin-left: auto; font-family: var(--f-mono); font-size: 11px;
+  letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--c-accent); opacity: 0.85; flex-shrink: 0;
+}
+@keyframes flashAttentionPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(21,94,117,0); }
+  50% { box-shadow: 0 0 0 6px rgba(21,94,117,0.45); }
+}
+.flash-attention {
+  animation: flashAttentionPulse 0.7s ease-in-out 3;
+  border-radius: 12px;
+}
+/* ---- CHEVRON PULSE ---- */
+@keyframes chevronPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.55; transform: scale(1.3); }
+}
+.accordion-item:not(.open) .accordion-chevron {
+  animation: chevronPulse 1.6s ease-in-out infinite;
+}
+.accordion-item.open .accordion-chevron {
+  animation: none;
+}
+.quiz-feedback.partial { background: var(--c-accent-soft); border-left: 4px solid var(--c-accent); color: var(--c-text); }
+
+/* ---- TRUE/FALSE QUESTION TYPE ---- */
+.tf-options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.tf-btn {
+  padding: 18px 24px; background: var(--c-surface-alt); border: 2px solid transparent;
+  border-radius: 12px; cursor: pointer; transition: all 0.25s ease;
+  font-family: var(--f-heading); font-size: 18px; font-weight: 700;
+  color: var(--c-text); text-align: center; display: flex;
+  align-items: center; justify-content: center; gap: 10px;
+}
+.tf-btn:hover:not(.tf-answered) { border-color: var(--c-primary); background: var(--c-surface); transform: translateY(-2px); }
+.tf-btn.tf-answered { cursor: default; }
+.tf-btn.tf-selected.tf-correct { background: #edf7f0; border-color: var(--c-success); color: #2a6b42; }
+.tf-btn.tf-selected.tf-wrong { background: #fdf0f0; border-color: var(--c-error); color: #8b3a3a; }
+.tf-btn.tf-answered.tf-was-correct:not(.tf-selected) { background: #edf7f0; border-color: var(--c-success); color: #2a6b42; }
+.tf-result-icon { font-size: 20px; }
+
+/* 5th badge animation delay */
+.completion-badge:nth-child(5) { animation-delay: 0.4s; }
+
+/* ==================== CELEBRATION OVERLAY ==================== */
+.celebration-overlay {
+  position: fixed; inset: 0; z-index: 9999;
+  background: rgba(10,14,35,0.88);
+  display: flex; align-items: center; justify-content: center;
+  animation: fadeIn 0.35s ease;
+}
+.celebration-card {
+  background: var(--c-surface);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 24px;
+  padding: 48px 40px 40px;
+  max-width: 540px; width: 90%;
+  text-align: center;
+  box-shadow: 0 24px 80px rgba(0,0,0,0.5);
+  animation: celebrationPop 0.45s cubic-bezier(0.34,1.56,0.64,1);
+}
+@keyframes celebrationPop {
+  from { opacity:0; transform:scale(0.8) translateY(20px); }
+  to   { opacity:1; transform:scale(1) translateY(0); }
+}
+.celebration-trophy {
+  width: 180px; height: 180px;
+  object-fit: contain;
+  margin: 0 auto 20px;
+  display: block;
+  filter: drop-shadow(0 8px 24px rgba(0,0,0,0.3));
+}
+.celebration-trophy-placeholder {
+  font-size: 96px; line-height: 1;
+  margin: 0 auto 20px;
+  display: block; text-align: center;
+}
+.celebration-module-label {
+  font-family: var(--f-mono); font-size: 11px; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--c-accent);
+  margin-bottom: 10px;
+}
+.celebration-heading {
+  font-family: var(--f-display); font-size: 32px; font-weight: 700;
+  color: var(--c-text); margin: 0 0 12px;
+}
+.celebration-sub {
+  font-size: 16px; color: var(--c-text-light);
+  line-height: 1.6; margin: 0 0 28px;
+}
+.celebration-badges {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 16px;
+  margin-bottom: 32px;
+}
+.celebration-badge {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  width: 80px;
+}
+.celebration-badge-icon {
+  font-size: 36px; line-height: 1;
+  background: rgba(255,255,255,0.06);
+  border-radius: 50%; width: 60px; height: 60px;
+  display: flex; align-items: center; justify-content: center;
+  border: 1px solid rgba(255,255,255,0.1);
+}
+.celebration-badge-label {
+  font-family: var(--f-mono); font-size: 10px; letter-spacing: 0.06em;
+  color: var(--c-text-light); text-align: center; line-height: 1.3;
+}
+.celebration-close-btn {
+  background: var(--c-accent); color: #fff;
+  border: none; border-radius: 100px;
+  padding: 14px 32px; font-size: 15px; font-weight: 600;
+  cursor: pointer; letter-spacing: 0.02em;
+  transition: background 0.2s ease, transform 0.15s ease;
+}
+.celebration-close-btn:hover {
+  background: #c5006e; transform: translateY(-1px);
+}
+.celebration-score {
+  display: flex; flex-direction: column; align-items: center;
+  background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 16px; padding: 14px 24px; margin: 0 0 18px;
+}
+.celebration-score-top {
+  display: flex; align-items: baseline; gap: 10px;
+}
+.celebration-score-num {
+  font-family: var(--f-display); font-size: 36px; font-weight: 700;
+  color: var(--c-accent);
+}
+.celebration-score-pct {
+  font-family: var(--f-mono); font-size: 20px; color: var(--c-text-light);
+}
+.celebration-score-label {
+  font-family: var(--f-mono); font-size: 11px; letter-spacing: 0.08em;
+  color: var(--c-text-light); margin-top: 4px; text-align: center;
+}
+.celebration-cta-note {
+  font-size: 14px; color: var(--c-text-light); line-height: 1.6;
+  background: rgba(255,255,255,0.04); border-radius: 12px;
+  padding: 14px 16px; margin: 18px 0 14px; text-align: left;
+}
+.celebration-cta-row {
+  display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px;
+}
+.celebration-cta-btn {
+  display: block; width: 100%; padding: 14px 20px; border-radius: 100px;
+  font-size: 15px; font-weight: 600; text-align: center; cursor: pointer;
+  text-decoration: none; border: none;
+  transition: background 0.2s ease, transform 0.15s ease;
+}
+.celebration-cta-btn:hover { transform: translateY(-1px); }
+.celebration-cta-btn.primary { background: var(--c-accent); color: #fff; }
+.celebration-cta-btn.primary:hover { background: #c5006e; }
+.celebration-cta-btn.secondary {
+  background: transparent; color: var(--c-text);
+  border: 1.5px solid rgba(255,255,255,0.22);
+}
+.celebration-cta-btn.secondary:hover { border-color: rgba(255,255,255,0.5); }
+.celebration-review-link {
+  background: none; border: none; color: var(--c-text-light);
+  font-size: 13px; cursor: pointer; text-decoration: underline;
+  padding: 4px 0; opacity: 0.65; display: block; margin: 0 auto;
+  transition: opacity 0.15s;
+}
+.celebration-review-link:hover { opacity: 1; }
+
+/* ==================== REMEDIATION OVERLAY ==================== */
+.remediation-card {
+  background: var(--c-surface);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 24px;
+  padding: 36px 36px 36px;
+  max-width: 600px; width: 92%;
+  max-height: 88vh; overflow-y: auto;
+  box-shadow: 0 24px 80px rgba(0,0,0,0.5);
+  animation: celebrationPop 0.4s cubic-bezier(0.34,1.56,0.64,1);
+}
+.remediation-header {
+  text-align: center; margin-bottom: 24px;
+}
+.remediation-score-row {
+  display: flex; align-items: baseline; justify-content: center; gap: 10px;
+  margin-bottom: 6px;
+}
+.remediation-score-num {
+  font-family: var(--f-display); font-size: 48px; font-weight: 700;
+  color: var(--c-accent);
+}
+.remediation-score-pct {
+  font-family: var(--f-mono); font-size: 22px;
+  color: var(--c-text-light);
+}
+.remediation-score-msg {
+  font-family: var(--f-mono); font-size: 12px; letter-spacing: 0.08em;
+  color: var(--c-text-light); margin-bottom: 14px;
+}
+.remediation-heading {
+  font-family: var(--f-display); font-size: 22px; font-weight: 700;
+  color: var(--c-text); margin: 0;
+}
+.remediation-sub {
+  font-size: 15px; color: var(--c-text-light);
+  line-height: 1.6; margin: 0 0 22px; text-align: center;
+}
+.remediation-success {
+  background: #edf7f0; border: 1px solid var(--c-success);
+  color: #2a6b42; border-radius: 12px;
+  padding: 14px 18px; font-size: 15px; font-weight: 600;
+  text-align: center; margin: 16px 0 0;
+}
+.remediation-close-btn {
+  display: block; width: 100%; margin-top: 20px;
+}
+.celebration-close-btn.locked {
+  opacity: 0.4; cursor: default;
+}
+.celebration-close-btn.locked:hover {
+  background: var(--c-accent); transform: none;
+}
+.block-download-btn { text-align: center; margin: 8px 0 24px; }
+.download-btn-link {
+  display: inline-flex; align-items: center; gap: 10px;
+  background: var(--c-accent); color: #fff; text-decoration: none;
+  border-radius: 100px; padding: 15px 30px;
+  font-family: var(--f-heading); font-size: 17px; font-weight: 700;
+  transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+  box-shadow: 0 4px 16px rgba(21,94,117,0.30);
+}
+.download-btn-link:hover { background: #b50a5c; transform: translateY(-2px); box-shadow: 0 6px 22px rgba(21,94,117,0.40); }
+.download-btn-icon { font-size: 22px; }
+.download-btn-note { font-family: var(--f-mono); font-size: 12px; color: var(--c-text-light); margin-top: 12px; opacity: 0.75; }
+
+/* ===== SMB Module 1 additions ===== */
+.block-video h3, .block-copy-prompt h3, .block-reflection h3 { font-family: var(--f-heading); font-size: 24px; font-weight: 700; color: var(--c-primary-dark); margin-bottom: 14px; letter-spacing: -0.02em; }
+.block-video { margin: 8px 0; }
+.video-audio-wrap { border-radius: 24px; overflow: hidden; background: var(--c-primary-dark); box-shadow: var(--shadow-card); }
+.video-poster { width: 100%; display: block; max-height: 320px; object-fit: cover; opacity: 0.92; }
+.video-poster.placeholder { display: flex; align-items: center; justify-content: center; min-height: 180px; color: var(--c-accent-energy); font-family: var(--f-mono); letter-spacing: 0.18em; font-size: 13px; }
+.video-audio { width: 100%; display: block; background: var(--c-surface-alt); padding: 12px; }
+.video-embed { position: relative; padding-top: 56.25%; border-radius: 24px; overflow: hidden; background: #000; box-shadow: var(--shadow-card); }
+.video-embed iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.video-el { width: 100%; border-radius: 24px; display: block; background: #000; box-shadow: var(--shadow-card); }
+.video-caption { font-family: var(--f-mono); font-size: 13px; color: var(--c-text-light); margin-top: 12px; line-height: 1.5; }
+.video-transcript { margin-top: 14px; }
+.video-transcript-toggle { background: none; border: none; cursor: pointer; font-family: var(--f-mono); font-size: 13px; letter-spacing: 0.04em; color: var(--c-primary); padding: 6px 0; }
+.video-transcript-toggle:hover { color: var(--c-accent-hover); }
+.video-transcript-body { margin-top: 8px; padding: 18px 22px; background: var(--c-surface-alt); border-radius: 16px; border: 1px solid var(--c-border); }
+.video-transcript-body p { font-size: 17px; line-height: 1.7; color: var(--c-text); margin-bottom: 12px; }
+.video-transcript-body p:last-child { margin-bottom: 0; }
+
+.block-copy-prompt { background: var(--c-surface); border: 1px solid var(--c-border); border-left: 4px solid var(--c-primary); border-radius: 20px; padding: 24px 26px; box-shadow: var(--shadow-card); }
+.copy-prompt-label { font-family: var(--f-mono); font-size: 12px; letter-spacing: 0.18em; color: var(--c-primary); margin-bottom: 10px; }
+.copy-prompt-intro { font-size: 18px; color: var(--c-text-light); margin-bottom: 14px; line-height: 1.6; }
+.copy-prompt-box { position: relative; background: var(--c-primary-dark); border-radius: 14px; padding: 18px 20px; }
+.copy-prompt-text { font-family: var(--f-mono); font-size: 15px; line-height: 1.7; color: #E2E8F0; white-space: pre-wrap; word-break: break-word; margin: 0; padding-right: 84px; }
+.copy-prompt-btn { position: absolute; top: 12px; right: 12px; background: var(--c-accent-energy); color: var(--c-primary-dark); border: none; border-radius: 8px; padding: 9px 15px; font-family: var(--f-mono); font-size: 12px; font-weight: 600; letter-spacing: 0.04em; cursor: pointer; transition: all 0.15s ease; }
+.copy-prompt-btn:hover { transform: translateY(-1px); }
+.copy-prompt-btn.copied { background: var(--c-success); color: #fff; }
+.copy-prompt-note { font-size: 16px; color: var(--c-text-light); margin-top: 14px; line-height: 1.6; font-style: italic; }
+
+.block-reflection { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: 20px; padding: 24px 26px; box-shadow: var(--shadow-card); }
+.reflection-prompt { font-size: 18px; color: var(--c-text); margin-bottom: 10px; line-height: 1.6; }
+.reflection-starter { font-family: var(--f-mono); font-size: 16px; color: var(--c-primary); background: var(--c-surface-alt); border-radius: 10px; padding: 12px 16px; margin-bottom: 14px; }
+.reflection-input { width: 100%; min-height: 112px; resize: vertical; font-family: var(--f-body); font-size: 18px; line-height: 1.6; color: var(--c-text); background: var(--c-surface-warm); border: 1px solid var(--c-border); border-radius: 12px; padding: 14px 16px; box-sizing: border-box; }
+.reflection-input:focus { outline: none; border-color: var(--c-primary); box-shadow: 0 0 0 3px rgba(21,94,117,0.12); }
+.reflection-actions { display: flex; align-items: center; gap: 14px; margin-top: 14px; flex-wrap: wrap; }
+.reflection-save-btn { background: var(--c-accent); color: #fff; border: none; border-radius: 10px; padding: 11px 22px; font-family: var(--f-body); font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.15s ease; }
+.reflection-save-btn:hover:not(:disabled) { background: var(--c-accent-hover); transform: translateY(-1px); }
+.reflection-save-btn:disabled { background: var(--c-surface-sage); color: var(--c-text-light); cursor: default; }
+.reflection-saved-note { font-family: var(--f-mono); font-size: 13px; color: var(--c-success); }
+
+.block-callout.style-signal { border-left: 4px solid var(--c-signal); background: var(--c-signal-soft); }
+.block-callout.style-signal .callout-heading { color: var(--c-signal); }
+.block-audio-bar{display:flex;justify-content:flex-end;margin-bottom:10px;}
+.block-audio-btn{display:inline-flex;align-items:center;gap:6px;padding:5px 14px 5px 10px;border-radius:100px;border:1px solid var(--c-border);background:transparent;cursor:pointer;font-family:var(--f-mono);font-size:11px;letter-spacing:0.07em;color:var(--c-text-light);transition:all .18s ease;line-height:1;}
+.block-audio-btn:hover{background:var(--c-accent-soft);border-color:var(--c-primary);color:var(--c-primary);}
+.block-audio-btn.state-playing{background:var(--c-primary);border-color:var(--c-primary);color:#fff;}
+.block-audio-btn.state-loading{opacity:.6;cursor:wait;}
+.block-audio-btn.state-error{border-color:transparent;color:var(--c-text-light);opacity:.4;cursor:default;}
+.block-audio-btn.state-error:hover{background:transparent;border-color:transparent;color:var(--c-text-light);}
+.block-audio-icon{font-size:9px;}
+.block-audio-label{text-transform:uppercase;}
+.block-scenario-sort h3 { font-family: var(--f-heading); font-size: 22px; font-weight: 700; color: var(--c-primary-dark); margin-bottom: 6px; }
+.ss-subheading { font-size: 15px; color: var(--c-text-light); margin-bottom: 18px; line-height: 1.5; }
+.ss-grid { display: flex; flex-direction: column; gap: 14px; }
+.ss-item { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: 14px; padding: 18px 20px; transition: border-color .2s ease; box-shadow: 0 2px 8px rgba(15,23,42,.03); }
+.ss-item.correct { border-color: var(--c-success); }
+.ss-item.incorrect { border-color: var(--c-error); }
+.ss-item-text { font-size: 18px; line-height: 1.5; color: var(--c-text); margin-bottom: 14px; font-weight: 600; }
+.ss-buckets { display: flex; gap: 8px; flex-wrap: wrap; }
+.ss-bucket-btn { flex: 1; min-width: 130px; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 11px 14px; border-radius: 10px; border: 1.5px solid var(--c-border); background: transparent; cursor: pointer; font-family: var(--f-body); transition: all .15s ease; text-align: left; }
+.ss-bucket-btn:hover { border-color: var(--c-primary); background: var(--c-accent-soft); }
+.ss-bucket-label { font-family: var(--f-mono); font-size: 12px; letter-spacing: .05em; font-weight: 600; text-transform: uppercase; color: var(--c-text); }
+.ss-bucket-hint { font-size: 12px; color: var(--c-text-light); line-height: 1.3; }
+.ss-bucket-btn.tone-low .ss-bucket-label { color: var(--c-success); }
+.ss-bucket-btn.tone-med .ss-bucket-label { color: #b07d12; }
+.ss-bucket-btn.tone-high .ss-bucket-label { color: var(--c-error); }
+.ss-item.answered .ss-bucket-btn { cursor: default; opacity: .45; }
+.ss-item.answered .ss-bucket-btn:hover { border-color: var(--c-border); background: transparent; }
+.ss-bucket-btn.chosen { opacity: 1; }
+.ss-bucket-btn.chosen.correct { background: #eef6f0; border-color: var(--c-success); }
+.ss-bucket-btn.chosen.correct .ss-bucket-label { color: var(--c-success); }
+.ss-bucket-btn.chosen.incorrect { background: #fbeef0; border-color: var(--c-error); }
+.ss-bucket-btn.chosen.incorrect .ss-bucket-label { color: var(--c-error); }
+.ss-bucket-btn.reveal-correct { opacity: 1; border-style: dashed; border-color: #d49b1b; background: #fffaf0; }
+.ss-bucket-btn.reveal-correct .ss-bucket-label { color: #b07d12; }
+.ss-ic { font-weight: 700; }
+.ss-why { margin-top: 12px; font-size: 14px; line-height: 1.6; color: var(--c-text-light); background: #fffaf0; border-left: 3px solid #d49b1b; padding: 10px 14px; border-radius: 0 8px 8px 0; }
+.ss-summary { margin-top: 20px; border-radius: 14px; padding: 24px 28px; text-align: center; }
+.ss-summary.perfect { background: #eef6f0; border: 1px solid var(--c-success); }
+.ss-summary.partial { background: var(--c-surface-alt); border: 1px solid var(--c-border); }
+.ss-score { font-family: var(--f-heading); font-size: 22px; font-weight: 700; color: var(--c-primary-dark); margin-bottom: 6px; }
+.ss-summary-msg { font-size: 15px; line-height: 1.6; color: var(--c-text); }
+.author-toggle { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:16px; padding:10px 12px; border-radius:8px; cursor:pointer; border:1px solid rgba(255,255,255,0.12); transition: background .15s ease; }
+.author-toggle:hover { background: rgba(255,255,255,0.06); }
+.author-toggle-switch { width:30px; height:16px; border-radius:100px; background: rgba(255,255,255,0.2); position:relative; flex-shrink:0; transition: background .15s ease; }
+.author-toggle-switch::after { content:''; position:absolute; top:2px; left:2px; width:12px; height:12px; border-radius:50%; background:#fff; transition: transform .15s ease; }
+.author-toggle.on .author-toggle-switch { background: var(--c-accent-energy); }
+.author-toggle.on .author-toggle-switch::after { transform: translateX(14px); }
+.author-toggle-label { font-family: var(--f-mono); font-size: 11px; letter-spacing:0.08em; color: rgba(255,255,255,0.72); }
+.author-toggle.on .author-toggle-label { color: var(--c-accent-energy); }
+.author-toggle-hint { flex-basis:100%; font-family: var(--f-mono); font-size: 9px; letter-spacing:0.06em; color: rgba(255,255,255,0.4); }
+
+`;// ============================================================
+// BLOCK COMPONENTS
+// ============================================================
+// NEW: Statement Block
+// ---- ANSWER PERSISTENCE HELPERS ----
+let _liveAudio=null;
+function lsGet(key, fallback) {
+  try {
+    var v = localStorage.getItem(key);
+    return v !== null ? JSON.parse(v) : fallback;
+  } catch(e) { return fallback; }
+}
+function lsSet(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); } catch(e) {}
+}
+function StatementBlock({content,playerName}){const style=content.style||"primary";const imgSrc=content.image?getImageSrc(content.image.id,content.image.src):null;const hasImage=!!imgSrc;// Personalize text if it contains {name}
+const text=content.text.replace("{name}",playerName||"learner");return/*#__PURE__*/React.createElement("div",{className:`block-statement style-${style} ${hasImage||content.image?"has-image":""}`},/*#__PURE__*/React.createElement("div",{className:"statement-text"},text),content.image&&(imgSrc?/*#__PURE__*/React.createElement("img",{className:"statement-image",src:imgSrc,alt:content.image.alt}):/*#__PURE__*/React.createElement("div",{className:"statement-image-placeholder"},content.image.id&&/*#__PURE__*/React.createElement("div",{style:{fontFamily:"var(--f-mono)",fontSize:"11px",fontWeight:700,color:"inherit",opacity:0.9,marginBottom:"4px"}},content.image.id,".png"),"\uD83D\uDCF7 ",content.image.alt)));}// NEW: Image Block
+function ImageBlock({content}){const layout=content.layout||"centered";const resolvedSrc=getImageSrc(content.id,content.src);const isPlaceholder=!resolvedSrc;const imagePosition=content.imagePosition||"left";if(layout==="image-text"){return/*#__PURE__*/React.createElement("div",{className:`block-image layout-image-text ${imagePosition==="right"?"pos-right":""}`},/*#__PURE__*/React.createElement("div",{className:"image-text-img"},isPlaceholder?/*#__PURE__*/React.createElement("div",{className:"image-placeholder"},/*#__PURE__*/React.createElement("div",{className:"placeholder-icon"},"\uD83D\uDDBC\uFE0F"),content.id&&/*#__PURE__*/React.createElement("div",{style:{fontFamily:"var(--f-mono)",fontSize:"14px",fontWeight:700,color:"var(--c-accent)",letterSpacing:"0.05em",marginBottom:"4px"}},content.id,".png"),/*#__PURE__*/React.createElement("div",{className:"placeholder-alt"},content.alt)):/*#__PURE__*/React.createElement("img",{src:resolvedSrc,alt:content.alt})),/*#__PURE__*/React.createElement("div",{className:"image-text-content"},content.text));}return/*#__PURE__*/React.createElement("div",{className:`block-image layout-${layout}`},isPlaceholder?/*#__PURE__*/React.createElement("div",{className:"image-placeholder"},/*#__PURE__*/React.createElement("div",{className:"placeholder-icon"},"\uD83D\uDDBC\uFE0F"),content.id&&/*#__PURE__*/React.createElement("div",{style:{fontFamily:"var(--f-mono)",fontSize:"14px",fontWeight:700,color:"var(--c-accent)",letterSpacing:"0.05em",marginBottom:"4px"}},content.id,".png"),/*#__PURE__*/React.createElement("div",{className:"placeholder-alt"},content.alt)):/*#__PURE__*/React.createElement("img",{src:resolvedSrc,alt:content.alt}),content.caption&&/*#__PURE__*/React.createElement("div",{className:"image-caption"},content.caption));}function TextBlock({content}){const body=content.body||"";const paragraphs=body.split("\n\n");return/*#__PURE__*/React.createElement("div",{className:"block-text"},content.heading&&/*#__PURE__*/React.createElement("h3",null,content.heading),paragraphs.map((p,i)=>/*#__PURE__*/React.createElement("p",{key:i},parseGlossary(p))));}function CalloutBlock({content}){return/*#__PURE__*/React.createElement("div",{className:`block-callout style-${content.style||"insight"}`},/*#__PURE__*/React.createElement("div",{className:"callout-header"},/*#__PURE__*/React.createElement("span",{className:"callout-icon"},content.icon),/*#__PURE__*/React.createElement("span",{className:"callout-heading"},content.heading)),/*#__PURE__*/React.createElement("p",{className:"callout-body"},parseGlossary(content.body)));}function AccordionBlock({content,onComplete,blockKey}){const[openSet,setOpenSet]=useState(()=>{const saved=lsGet("smbm1-acc-"+blockKey,null);if(Array.isArray(saved))return new Set(saved);return new Set();});const accRef=useRef(false);const handleAccOpen=(i)=>{if(!accRef.current){accRef.current=true;onComplete&&onComplete();}setOpenSet(prev=>{const next=new Set(prev);if(next.has(i))next.delete(i);else next.add(i);lsSet("smbm1-acc-"+blockKey,JSON.stringify([...next]));return next;});};return/*#__PURE__*/React.createElement("div",{className:"block-accordion"},content.heading&&/*#__PURE__*/React.createElement("h3",null,content.heading),React.createElement("p",{className:"interaction-hint"},"👉 Click each section to explore"),content.subheading&&/*#__PURE__*/React.createElement("p",{style:{fontSize:"15px",color:"var(--c-text-light)",marginBottom:"18px",marginTop:"-10px",lineHeight:"1.5"}},content.subheading),content.items.map((item,i)=>/*#__PURE__*/React.createElement("div",{key:i,className:`accordion-item ${openSet.has(i)?"open":""}`},/*#__PURE__*/React.createElement("button",{className:"accordion-trigger",onClick:()=>handleAccOpen(i)},/*#__PURE__*/React.createElement("span",null,item.title),/*#__PURE__*/React.createElement("span",{className:"accordion-chevron"},"\u25BC")),/*#__PURE__*/React.createElement("div",{className:"accordion-panel"},/*#__PURE__*/React.createElement("p",{dangerouslySetInnerHTML:{__html:item.body.replace(/\*\*(.*?)\*\*/g,"<strong>$1</strong>")}})))));}function TabsBlock({content,onComplete,blockKey}){const[activeTab,setActiveTab]=useState(()=>lsGet("smbm1-tabs-"+blockKey,0));const tabRef=useRef(false);const handleTab=(i)=>{if(!tabRef.current){tabRef.current=true;onComplete&&onComplete();}setActiveTab(i);lsSet("smbm1-tabs-"+blockKey,i);};const tab=content.tabs[activeTab];const tabImgSrc=tab.image?getImageSrc(tab.image.id,tab.image.src):null;return/*#__PURE__*/React.createElement("div",{className:"block-tabs"},content.heading&&/*#__PURE__*/React.createElement("h3",null,content.heading),content.subheading&&/*#__PURE__*/React.createElement("p",{style:{fontSize:"15px",color:"var(--c-text-light)",marginBottom:"18px",marginTop:"-10px",lineHeight:"1.5"}},content.subheading),React.createElement("p",{className:"interaction-hint"},"👉 Click each tab to explore"),/*#__PURE__*/React.createElement("div",{className:"tabs-header"},content.tabs.map((t,i)=>/*#__PURE__*/React.createElement("button",{key:i,className:`tab-button ${i===activeTab?"active":""}`,onClick:()=>handleTab(i)},t.icon&&/*#__PURE__*/React.createElement("span",{className:"tab-icon"},t.icon),t.label))),/*#__PURE__*/React.createElement("div",{className:`tabs-panel ${tabImgSrc?"has-tab-image":""}`},/*#__PURE__*/React.createElement("div",{className:"tabs-panel-text"},/*#__PURE__*/React.createElement("p",null,tab.body),tab.highlight&&/*#__PURE__*/React.createElement("div",{className:"tab-highlight"},tab.highlight)),tabImgSrc&&/*#__PURE__*/React.createElement("img",{className:"tabs-panel-image",src:tabImgSrc,alt:tab.image.alt||""})));}function NumberedListBlock({content}){return/*#__PURE__*/React.createElement("div",{className:"block-numbered"},content.heading&&/*#__PURE__*/React.createElement("h3",null,content.heading),content.items.map((item,i)=>/*#__PURE__*/React.createElement("div",{key:i,className:"numbered-item"},/*#__PURE__*/React.createElement("div",{className:"numbered-circle"},i+1),/*#__PURE__*/React.createElement("div",{className:"numbered-content"},/*#__PURE__*/React.createElement("h4",null,item.title),/*#__PURE__*/React.createElement("p",null,item.body)))));}function CardsBlock({content}){return/*#__PURE__*/React.createElement("div",{className:"block-cards"},content.cards.map((card,i)=>/*#__PURE__*/React.createElement("div",{key:i,className:"content-card"},/*#__PURE__*/React.createElement("div",{className:"card-icon"},card.icon),/*#__PURE__*/React.createElement("div",{className:"card-title"},card.title),/*#__PURE__*/React.createElement("div",{className:"card-body"},card.body),card.metric&&/*#__PURE__*/React.createElement("div",{className:"card-metric"},card.metric))));}function FlipCard(props){const card=props.card;const flipKey=props.flipKey||"";const[isFlipped,setIsFlipped]=useState(()=>lsGet("smbm1-flip-"+flipKey,false));const frontRef=useRef(null);const backRef=useRef(null);const[ownHeight,setOwnHeight]=useState("auto");useEffect(()=>{const measure=()=>{const fh=frontRef.current?frontRef.current.scrollHeight:0;const bh=backRef.current?backRef.current.scrollHeight:0;const h=Math.max(fh,bh);if(h){setOwnHeight((h+4)+"px");if(props.onMeasure)props.onMeasure(h+4);}};measure();const t1=setTimeout(measure,180);const t2=setTimeout(measure,600);if(typeof document!=="undefined"&&document.fonts&&document.fonts.ready){document.fonts.ready.then(measure);}window.addEventListener("resize",measure);let ro=null;if(typeof ResizeObserver!=="undefined"){ro=new ResizeObserver(measure);if(frontRef.current)ro.observe(frontRef.current);if(backRef.current)ro.observe(backRef.current);}return()=>{window.removeEventListener("resize",measure);clearTimeout(t1);clearTimeout(t2);if(ro)ro.disconnect();};},[]);const cardHeight=props.forcedHeight||ownHeight;return/*#__PURE__*/React.createElement("div",{className:`flip-card-wrapper ${isFlipped?"flipped":""}`,onClick:()=>{const next=!isFlipped;if(!isFlipped&&props.onFlip)props.onFlip();setIsFlipped(next);lsSet("smbm1-flip-"+flipKey,next);},style:{minHeight:cardHeight}},/*#__PURE__*/React.createElement("div",{className:"flip-card-inner",style:{minHeight:cardHeight}},/*#__PURE__*/React.createElement("div",{className:"flip-card-face flip-card-front",ref:frontRef},/*#__PURE__*/React.createElement("span",{className:"flip-label"},/*#__PURE__*/React.createElement("span",null,card.front.icon)," ",card.front.label),/*#__PURE__*/React.createElement("div",{className:"flip-card-text"},card.front.text),/*#__PURE__*/React.createElement("div",{className:"flip-hint"},"\u21BB Click to flip")),/*#__PURE__*/React.createElement("div",{className:"flip-card-face flip-card-back",ref:backRef},/*#__PURE__*/React.createElement("span",{className:"flip-label"},/*#__PURE__*/React.createElement("span",null,card.back.icon)," ",card.back.label),/*#__PURE__*/React.createElement("div",{className:"flip-card-text"},card.back.text),/*#__PURE__*/React.createElement("div",{className:"flip-hint"},"\u21BB Click to flip back"))));}function FlipCardBlock({content,onComplete,blockKey}){const fcbRef=useRef(false);const handleFlip=()=>{if(!fcbRef.current){fcbRef.current=true;onComplete&&onComplete();}};const measuredH=useRef({});const[sharedHeight,setSharedHeight]=useState(null);const handleMeasure=(i,h)=>{measuredH.current[i]=h;const max=Math.max(...Object.values(measuredH.current));setSharedHeight(max+"px");};return/*#__PURE__*/React.createElement("div",{className:"block-flip-cards"},content.heading&&/*#__PURE__*/React.createElement("h3",null,content.heading),React.createElement("p",{className:"interaction-hint"},"👉 Click each card to flip"),content.subheading&&/*#__PURE__*/React.createElement("p",{className:"flip-subheading"},content.subheading),/*#__PURE__*/React.createElement("div",{className:"flip-cards-grid"},content.cards.map((card,i)=>/*#__PURE__*/React.createElement(FlipCard,{key:i,card:card,onFlip:handleFlip,flipKey:(blockKey||"")+"-"+i,forcedHeight:sharedHeight,onMeasure:(h)=>handleMeasure(i,h)}))));}function KnowledgeCheckBlock({content,playerName,onComplete,onScore,blockKey}){const[answers,setAnswers]=useState(()=>lsGet("smbm1-ans-"+blockKey,{}));const[msSelections,setMsSelections]=useState(()=>lsGet("smbm1-mssel-"+blockKey,{}));const[msSubmitted,setMsSubmitted]=useState(()=>lsGet("smbm1-mssub-"+blockKey,{}));const initDone=(()=>{const a=lsGet("smbm1-ans-"+blockKey,{});const sub=lsGet("smbm1-mssub-"+blockKey,{});return content.questions.every((_,i)=>{const qt=content.questions[i].type||"single";return qt==="multi-select"?!!sub[i]:a[i]!==undefined;});})();const kcRef=useRef(initDone);const name=playerName||"learner";const isQuestionAnswered=qi=>{const q=content.questions[qi];const qType=q.type||"single";if(qType==="multi-select")return!!msSubmitted[qi];return answers[qi]!==undefined;};const isQuestionCorrect=qi=>{const q=content.questions[qi];const qType=q.type||"single";if(qType==="single")return answers[qi]===q.correct;if(qType==="true-false")return answers[qi]===q.correct;if(qType==="multi-select"){if(!msSubmitted[qi])return false;const selected=msSelections[qi]||[];const correctSet=new Set(q.correct);if(selected.length!==correctSet.size)return false;return selected.every(i=>correctSet.has(i));}return false;};const allAnswered=content.questions.every((_,qi)=>isQuestionAnswered(qi));const score=content.questions.filter((_,qi)=>isQuestionCorrect(qi)).length;const answeredCount=content.questions.filter((_,qi)=>isQuestionAnswered(qi)).length;const computeScore=(curAns,curSel,curSub)=>{const missed=[];let sc=0;content.questions.forEach((q,qi)=>{const qt=q.type||"single";let ok=false;if(qt==="single"||qt==="true-false")ok=curAns[qi]===q.correct;else if(qt==="multi-select"){const sel=curSel[qi]||[];const cs=new Set(q.correct);ok=sel.length===cs.size&&sel.every(i=>cs.has(i));}if(ok)sc++;else missed.push(qi);});return{score:sc,total:content.questions.length,pct:Math.round(sc/content.questions.length*100),missedIndices:missed};};const fireIfDone=(newAns,newSel,newSub)=>{if(kcRef.current)return;const done=content.questions.every((_,i)=>{const qt=content.questions[i].type||"single";return qt==="multi-select"?!!newSub[i]:newAns[i]!==undefined;});if(done){kcRef.current=true;onComplete&&onComplete();onScore&&onScore(computeScore(newAns,newSel,newSub));}};const handleSingle=(qi,oi)=>{if(answers[qi]!==undefined)return;const newAns={...answers,[qi]:oi};setAnswers(newAns);lsSet("smbm1-ans-"+blockKey,newAns);fireIfDone(newAns,msSelections,msSubmitted);};const handleTF=(qi,val)=>{if(answers[qi]!==undefined)return;const newAns={...answers,[qi]:val};setAnswers(newAns);lsSet("smbm1-ans-"+blockKey,newAns);fireIfDone(newAns,msSelections,msSubmitted);};const toggleMS=(qi,oi)=>{if(msSubmitted[qi])return;setMsSelections(prev=>{const current=prev[qi]||[];const next=current.includes(oi)?current.filter(x=>x!==oi):[...current,oi];const updated={...prev,[qi]:next};lsSet("smbm1-mssel-"+blockKey,updated);return updated;});};const submitMS=qi=>{const newSub={...msSubmitted,[qi]:true};setMsSubmitted(newSub);lsSet("smbm1-mssub-"+blockKey,newSub);fireIfDone(answers,msSelections,newSub);};const getMSFeedback=qi=>{const q=content.questions[qi];const selected=msSelections[qi]||[];const correctSet=new Set(q.correct);const allRight=selected.length===correctSet.size&&selected.every(i=>correctSet.has(i));if(allRight)return{type:"correct",text:q.feedback.correct};const someRight=selected.some(i=>correctSet.has(i));if(someRight&&q.feedback.partial)return{type:"partial",text:q.feedback.partial};return{type:"incorrect",text:q.feedback.incorrect};};return/*#__PURE__*/React.createElement("div",{className:"block-quiz"},content.heading&&/*#__PURE__*/React.createElement("h3",{style:{fontFamily:"var(--f-heading)",fontSize:"22px",fontWeight:700,color:"var(--c-primary-dark)",marginBottom:"6px"}},content.heading),content.subheading&&/*#__PURE__*/React.createElement("p",{style:{fontSize:"15px",color:"var(--c-text-light)",marginBottom:"22px",lineHeight:"1.5"}},content.subheading),content.deferFeedback&&!allAnswered&&/*#__PURE__*/React.createElement("div",{className:"boss-progress-banner"},/*#__PURE__*/React.createElement("span",{className:"boss-progress-icon"},"📝"),/*#__PURE__*/React.createElement("div",null,/*#__PURE__*/React.createElement("div",{className:"boss-progress-title"},answeredCount+" of "+content.questions.length+" answered"),/*#__PURE__*/React.createElement("div",{className:"boss-progress-sub"},"Answers are locked in but feedback is held until the end. Take your time. Pick the best answer for each."))),content.questions.map((q,qi)=>{const qType=q.type||"single";const answered=isQuestionAnswered(qi);const correct=isQuestionCorrect(qi);const revealFeedback=!content.deferFeedback||allAnswered;return/*#__PURE__*/React.createElement("div",{key:qi,className:"quiz-question-card"},/*#__PURE__*/React.createElement("div",{className:"quiz-q-number"},"Question ",qi+1," of ",content.questions.length,qType==="multi-select"&&/*#__PURE__*/React.createElement("span",{style:{marginLeft:8,opacity:0.6}},"(select all that apply)"),qType==="true-false"&&/*#__PURE__*/React.createElement("span",{style:{marginLeft:8,opacity:0.6}},"(true or false)")),/*#__PURE__*/React.createElement("div",{className:"quiz-q-text"},q.question),qType==="single"&&/*#__PURE__*/React.createElement(React.Fragment,null,/*#__PURE__*/React.createElement("div",{className:"quiz-options"},q.options.map((opt,oi)=>{let cls="quiz-option";if(answered){cls+=" answered";if(answers[qi]===oi)cls+=" selected";if(revealFeedback){if(answers[qi]===oi&&correct)cls+=" correct";if(answers[qi]===oi&&!correct)cls+=" incorrect";if(oi===q.correct&&!correct)cls+=" show-correct";}else{cls+=" locked-in";}}return/*#__PURE__*/React.createElement("button",{key:oi,className:cls,onClick:()=>handleSingle(qi,oi)},/*#__PURE__*/React.createElement("span",{className:"quiz-radio"},answered&&revealFeedback&&answers[qi]===oi&&correct&&"✓",answered&&revealFeedback&&answers[qi]===oi&&!correct&&"✗",answered&&revealFeedback&&oi===q.correct&&!correct&&"+",answered&&!revealFeedback&&answers[qi]===oi&&"●"),/*#__PURE__*/React.createElement("span",null,opt));})),answered&&revealFeedback&&/*#__PURE__*/React.createElement("div",{className:"quiz-feedback "+(correct?"correct":"incorrect")},correct?q.feedback.correct:q.feedback.incorrect)),qType==="true-false"&&/*#__PURE__*/React.createElement(React.Fragment,null,/*#__PURE__*/React.createElement("div",{className:"tf-options"},[true,false].map(val=>{let cls="tf-btn";if(answered){cls+=" tf-answered";if(answers[qi]===val)cls+=" tf-selected";if(revealFeedback){if(answers[qi]===val&&correct)cls+=" tf-correct";if(answers[qi]===val&&!correct)cls+=" tf-wrong";if(val===q.correct&&!correct)cls+=" tf-was-correct";}else{if(answers[qi]===val)cls+=" tf-locked-in";}}return/*#__PURE__*/React.createElement("button",{key:String(val),className:cls,onClick:()=>handleTF(qi,val)},answered&&revealFeedback&&answers[qi]===val&&correct&&/*#__PURE__*/React.createElement("span",{className:"tf-result-icon"},"✓"),answered&&revealFeedback&&answers[qi]===val&&!correct&&/*#__PURE__*/React.createElement("span",{className:"tf-result-icon"},"✗"),answered&&revealFeedback&&val===q.correct&&!correct&&/*#__PURE__*/React.createElement("span",{className:"tf-result-icon"},"+"),val?"True":"False");})),answered&&revealFeedback&&/*#__PURE__*/React.createElement("div",{className:"quiz-feedback "+(correct?"correct":"incorrect")},correct?q.feedback.correct:q.feedback.incorrect)),qType==="multi-select"&&(()=>{const selected=msSelections[qi]||[];const submitted=!!msSubmitted[qi];const correctSet=new Set(q.correct);const fb=submitted?getMSFeedback(qi):null;return/*#__PURE__*/React.createElement(React.Fragment,null,/*#__PURE__*/React.createElement("div",{className:"quiz-options"},q.options.map((opt,oi)=>{let cls="quiz-option multi-select";if(selected.includes(oi)&&!submitted)cls+=" selected";if(submitted){cls+=" ms-submitted";const wasSelected=selected.includes(oi);const isCorrectOption=correctSet.has(oi);if(revealFeedback){if(wasSelected&&isCorrectOption)cls+=" ms-correct";if(wasSelected&&!isCorrectOption)cls+=" ms-incorrect";if(!wasSelected&&isCorrectOption)cls+=" ms-missed";}else{if(wasSelected)cls+=" ms-locked-in";}}return/*#__PURE__*/React.createElement("button",{key:oi,className:cls,onClick:()=>toggleMS(qi,oi)},/*#__PURE__*/React.createElement("span",{className:"quiz-checkbox"},!submitted&&selected.includes(oi)&&"✓",submitted&&revealFeedback&&selected.includes(oi)&&correctSet.has(oi)&&"✓",submitted&&revealFeedback&&selected.includes(oi)&&!correctSet.has(oi)&&"✗",submitted&&revealFeedback&&!selected.includes(oi)&&correctSet.has(oi)&&"+",submitted&&!revealFeedback&&selected.includes(oi)&&"✓"),/*#__PURE__*/React.createElement("span",null,opt));})),!submitted&&/*#__PURE__*/React.createElement(React.Fragment,null,/*#__PURE__*/React.createElement("div",{className:"ms-hint"},"Select all correct answers, then submit"),/*#__PURE__*/React.createElement("button",{className:"ms-submit-btn",onClick:()=>submitMS(qi),disabled:selected.length===0},content.deferFeedback?"Lock In My Answer":"Check My Answers")),submitted&&revealFeedback&&fb&&/*#__PURE__*/React.createElement("div",{className:"quiz-feedback "+fb.type},fb.text));})());}),allAnswered&&/*#__PURE__*/React.createElement("div",{className:"quiz-score-summary"},/*#__PURE__*/React.createElement("div",{className:"score-label"},name,"'s Score"),/*#__PURE__*/React.createElement("div",{className:"score-value"},score,"/",content.questions.length),/*#__PURE__*/React.createElement("div",{className:"score-message"},score===content.questions.length?`Perfect score, ${name}! You've mastered these concepts.`:score>=content.questions.length*0.7?`Strong work, ${name}. Review any missed items and you're set.`:`Good start, ${name}. Revisit the lesson content to strengthen these concepts.`),score===content.questions.length&&/*#__PURE__*/React.createElement("div",{className:"score-badge"},"🏆 Mastery Achieved")));}function ComparisonPickBlock({content,playerName,onComplete,blockKey}){const[selected,setSelected]=useState(()=>lsGet("smbm1-pick-"+blockKey,null));const answered=selected!==null;const cpRef=useRef(false);const handleSelect=(i)=>{if(!cpRef.current){cpRef.current=true;onComplete&&onComplete();}setSelected(i);lsSet("smbm1-pick-"+blockKey,i);};const isCorrect=answered&&content.options[selected].correct;const name=playerName||"learner";return/*#__PURE__*/React.createElement("div",{className:"block-comparison-pick"},content.heading&&/*#__PURE__*/React.createElement("h3",null,content.heading),React.createElement("p",{className:"interaction-hint"},"👉 Pick the option that fits best"),content.subheading&&/*#__PURE__*/React.createElement("p",{className:"comparison-subheading"},content.subheading),/*#__PURE__*/React.createElement("div",{className:"comparison-options"},content.options.map((opt,i)=>{let cls="comparison-card";if(answered){cls+=" answered";if(selected===i)cls+=" selected";if(selected===i&&opt.correct)cls+=" correct-pick";if(selected===i&&!opt.correct)cls+=" incorrect-pick";if(opt.correct)cls+=" is-correct";}return/*#__PURE__*/React.createElement("div",{key:i,className:cls,onClick:()=>!answered&&handleSelect(i)},/*#__PURE__*/React.createElement("div",{className:"comparison-card-label"},/*#__PURE__*/React.createElement("span",null,opt.label),answered&&opt.correct&&/*#__PURE__*/React.createElement("span",{className:"pick-result"},"\u2713"),answered&&selected===i&&!opt.correct&&/*#__PURE__*/React.createElement("span",{className:"pick-result"},"\u2717")),/*#__PURE__*/React.createElement("div",{className:"comparison-card-text"},opt.text));})),answered&&/*#__PURE__*/React.createElement("div",{className:`comparison-feedback ${isCorrect?"correct-feedback":"incorrect-feedback"} ${content.feedback.image?"has-image":""}`},content.feedback.image&&(()=>{const imgSrc=getImageSrc(content.feedback.image.id,content.feedback.image.src);return imgSrc?/*#__PURE__*/React.createElement("img",{className:"comparison-feedback-img",src:imgSrc,alt:content.feedback.image.alt}):/*#__PURE__*/React.createElement("div",{className:"comparison-feedback-img-placeholder"},"\uD83D\uDC19 ",content.feedback.image.id,".png");})(),/*#__PURE__*/React.createElement("div",{className:"comparison-feedback-text"},isCorrect?(content.feedback.correct||"").replace(/\{name\}/g,name):(content.feedback.incorrect||"").replace(/\{name\}/g,name))));}function ImageClassifyBlock({content,playerName,blockKey}){const[answers,setAnswers]=useState(()=>lsGet("smbm1-cls-"+blockKey,{}));const name=playerName||"learner";const totalItems=content.items.length;const totalAnswered=Object.keys(answers).length;const allAnswered=totalAnswered===totalItems;const score=allAnswered?Object.entries(answers).filter(([idx,ans])=>ans===content.items[parseInt(idx)].answer).length:0;const handlePick=(idx,pick)=>{if(answers[idx]!==undefined)return;setAnswers(prev=>{const updated={...prev,[idx]:pick};lsSet("smbm1-cls-"+blockKey,updated);return updated;});};return/*#__PURE__*/React.createElement("div",{className:"block-image-classify"},content.heading&&/*#__PURE__*/React.createElement("h3",null,content.heading),content.subheading&&/*#__PURE__*/React.createElement("p",{className:"classify-subheading"},content.subheading),/*#__PURE__*/React.createElement("div",{className:"classify-grid"},content.items.map((item,i)=>{const imgSrc=getImageSrc(item.id,item.src);const answered=answers[i]!==undefined;const correct=answered&&answers[i]===item.answer;const itemClass=answered?correct?"answered-correct":"answered-incorrect":"";return/*#__PURE__*/React.createElement("div",{key:i,className:`classify-item ${itemClass}`},imgSrc&&/*#__PURE__*/React.createElement("img",{src:imgSrc,alt:item.alt}),/*#__PURE__*/React.createElement("div",{className:"classify-buttons"},content.options.map((opt,oi)=>{let btnClass="classify-btn";if(answered){btnClass+=" answered";if(answers[i]===opt&&correct)btnClass+=" selected-correct";if(answers[i]===opt&&!correct)btnClass+=" selected-incorrect";if(opt===item.answer&&!correct)btnClass+=" was-correct";}return/*#__PURE__*/React.createElement("button",{key:oi,className:btnClass,onClick:()=>handlePick(i,opt)},answered&&opt===item.answer&&/*#__PURE__*/React.createElement("span",{className:"classify-result-icon"},"\u2713"),answered&&answers[i]===opt&&!correct&&/*#__PURE__*/React.createElement("span",{className:"classify-result-icon"},"\u2717"),opt);})));})),allAnswered&&/*#__PURE__*/React.createElement("div",{className:`classify-summary ${score===totalItems?"perfect":"partial"}`},/*#__PURE__*/React.createElement("div",{className:"classify-score"},name,": ",score," out of ",totalItems," correct!"),/*#__PURE__*/React.createElement("div",null,score===totalItems?content.feedback.perfect:score>=totalItems/2?content.feedback.good:content.feedback.needsWork)));}function DownloadButtonBlock({content}){return/*#__PURE__*/React.createElement("div",{className:"block-download-btn"},/*#__PURE__*/React.createElement("a",{className:"download-btn-link",href:content.href,target:"_blank",rel:"noopener"},/*#__PURE__*/React.createElement("span",{className:"download-btn-icon"},content.icon||"⬇️"),/*#__PURE__*/React.createElement("span",null,content.label)),content.note&&/*#__PURE__*/React.createElement("p",{className:"download-btn-note"},content.note));}
+
+function VideoBlock({content}){const[showTranscript,setShowTranscript]=useState(false);const kind=content.kind||"audio";const posterSrc=content.poster?getImageSrc(content.poster,"PLACEHOLDER"):null;const hasPoster=posterSrc&&posterSrc!=="PLACEHOLDER";let media;if(kind==="youtube"||kind==="vimeo"){media=React.createElement("div",{className:"video-embed"},React.createElement("iframe",{src:content.src,allow:"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture",allowFullScreen:true}));}else if(kind==="video"){media=React.createElement("video",{className:"video-el",controls:true,preload:"none",poster:hasPoster?posterSrc:undefined,src:content.src});}else{media=React.createElement("div",{className:"video-audio-wrap"},hasPoster?React.createElement("img",{className:"video-poster",src:posterSrc,alt:""}):React.createElement("div",{className:"video-poster placeholder"},"▶ AUDIO"),React.createElement("audio",{className:"video-audio",controls:true,preload:"none",src:content.src}));}return React.createElement("div",{className:"block-video"},content.heading&&React.createElement("h3",null,content.heading),media,content.caption&&React.createElement("div",{className:"video-caption"},content.caption),content.transcript&&React.createElement("div",{className:"video-transcript"},React.createElement("button",{className:"video-transcript-toggle",onClick:()=>setShowTranscript(s=>!s)},showTranscript?"▾ Hide transcript":"▸ Read the transcript"),showTranscript&&React.createElement("div",{className:"video-transcript-body"},content.transcript.split("\n\n").map((p,i)=>React.createElement("p",{key:i},p)))));}
+function CopyablePromptBlock({content}){const[copied,setCopied]=useState(false);const doCopy=()=>{const done=()=>{setCopied(true);setTimeout(()=>setCopied(false),2000);};try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(content.prompt).then(done).catch(()=>{fallback();});}else{fallback();}}catch(e){fallback();}function fallback(){try{const ta=document.createElement("textarea");ta.value=content.prompt;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();document.execCommand("copy");document.body.removeChild(ta);done();}catch(e2){}}};return React.createElement("div",{className:"block-copy-prompt"},content.heading&&React.createElement("h3",null,content.heading),React.createElement("div",{className:"copy-prompt-label"},"STOP & TRY THIS"),content.intro&&React.createElement("p",{className:"copy-prompt-intro"},content.intro),React.createElement("div",{className:"copy-prompt-box"},React.createElement("pre",{className:"copy-prompt-text"},content.prompt),React.createElement("button",{className:"copy-prompt-btn"+(copied?" copied":""),onClick:doCopy},copied?"Copied ✓":"Copy")),content.note&&React.createElement("p",{className:"copy-prompt-note"},content.note));}
+function ReflectionBlock({content,onComplete,blockKey}){const init=(()=>{const s=lsGet("smbm1-refl-"+blockKey,"");return typeof s==="string"?s:"";})();const[val,setVal]=useState(init);const[saved,setSaved]=useState(init.trim().length>0);const doneRef=useRef(init.trim().length>0);const save=()=>{if(!val.trim())return;lsSet("smbm1-refl-"+blockKey,val);setSaved(true);if(!doneRef.current){doneRef.current=true;onComplete&&onComplete();}};return React.createElement("div",{className:"block-reflection"},content.heading&&React.createElement("h3",null,content.heading),React.createElement("p",{className:"interaction-hint"},"✎ Write your answer, then save it"),content.prompt&&React.createElement("p",{className:"reflection-prompt"},content.prompt),content.starter&&React.createElement("div",{className:"reflection-starter"},content.starter),React.createElement("textarea",{className:"reflection-input",placeholder:content.placeholder||"Type your answer…",value:val,onChange:e=>{setVal(e.target.value);if(saved)setSaved(false);}}),React.createElement("div",{className:"reflection-actions"},React.createElement("button",{className:"reflection-save-btn",onClick:save,disabled:!val.trim()},saved?"Saved ✓":"Save my answer"),saved&&React.createElement("span",{className:"reflection-saved-note"},"Saved. This is yours to keep.")));}
+
+function ScenarioSortBlock({content,playerName,onComplete,blockKey}){const[answers,setAnswers]=useState(()=>lsGet('smbm1-sort-'+blockKey,{}));const ssRef=useRef(Object.keys(lsGet('smbm1-sort-'+blockKey,{})).length===content.items.length);const name=playerName||'learner';const total=content.items.length;const answeredCount=Object.keys(answers).length;const allAnswered=answeredCount===total;const score=allAnswered?Object.entries(answers).filter(([i,a])=>a===content.items[parseInt(i)].answer).length:0;const pick=(idx,bucketId)=>{if(answers[idx]!==undefined)return;setAnswers(prev=>{const updated={...prev,[idx]:bucketId};lsSet('smbm1-sort-'+blockKey,updated);if(!ssRef.current&&Object.keys(updated).length===total){ssRef.current=true;onComplete&&onComplete();}return updated;});};return React.createElement('div',{className:'block-scenario-sort'},content.heading&&React.createElement('h3',null,content.heading),React.createElement('p',{className:'interaction-hint'},'\uD83D\uDC49 Tap a risk level for each task'),content.subheading&&React.createElement('p',{className:'ss-subheading'},content.subheading),React.createElement('div',{className:'ss-grid'},content.items.map((item,i)=>{const chosen=answers[i];const answered=chosen!==undefined;const correct=answered&&chosen===item.answer;const itemCls='ss-item'+(answered?(correct?' answered correct':' answered incorrect'):'');return React.createElement('div',{key:i,className:itemCls},React.createElement('div',{className:'ss-item-text'},item.text),React.createElement('div',{className:'ss-buckets'},content.buckets.map((b,bi)=>{let btnCls='ss-bucket-btn tone-'+(b.tone||b.id);if(answered){if(chosen===b.id)btnCls+=correct?' chosen correct':' chosen incorrect';else if(b.id===item.answer&&!correct)btnCls+=' reveal-correct';}return React.createElement('button',{key:bi,className:btnCls,onClick:()=>pick(i,b.id)},React.createElement('span',{className:'ss-bucket-label'},answered&&chosen===b.id&&correct&&React.createElement('span',{className:'ss-ic'},'\u2713 '),answered&&chosen===b.id&&!correct&&React.createElement('span',{className:'ss-ic'},'\u2717 '),answered&&b.id===item.answer&&!correct&&React.createElement('span',{className:'ss-ic'},'\u2713 '),b.label),b.hint&&React.createElement('span',{className:'ss-bucket-hint'},b.hint));})),answered&&!correct&&item.why&&React.createElement('div',{className:'ss-why'},item.why));})),allAnswered&&React.createElement('div',{className:'ss-summary '+(score===total?'perfect':'partial')},React.createElement('div',{className:'ss-score'},name,': ',score,' of ',total,' sorted correctly'),React.createElement('div',{className:'ss-summary-msg'},(score===total?content.feedback.perfect:(score>=Math.ceil(total/2)?content.feedback.good:content.feedback.needsWork)).replace(/\{name\}/g,name))));}
+function BlockAudioButton({src}){const[status,setStatus]=React.useState('idle');const audioRef=React.useRef(null);const getAudio=()=>{if(!audioRef.current){audioRef.current=new Audio(src);audioRef.current.onended=()=>{setStatus('idle');_liveAudio=null;};audioRef.current.onerror=()=>{setStatus('error');_liveAudio=null;};}return audioRef.current;};React.useEffect(()=>{return()=>{if(audioRef.current){audioRef.current.pause();if(_liveAudio===audioRef.current)_liveAudio=null;}};},[]);const handleClick=()=>{if(status==='playing'){const a=getAudio();a.pause();a.currentTime=0;setStatus('idle');_liveAudio=null;return;}if(_liveAudio&&_liveAudio!==audioRef.current){_liveAudio.pause();_liveAudio.currentTime=0;}const a=getAudio();_liveAudio=a;setStatus('loading');a.play().then(()=>setStatus('playing')).catch(()=>setStatus('error'));};const cfg={idle:{icon:'▶',label:'Listen',title:'Listen to this section'},loading:{icon:'…',label:'Loading',title:'Loading audio'},playing:{icon:'■',label:'Stop',title:'Stop audio'},error:{icon:'○',label:'Soon',title:'Audio not available yet'}};const c=cfg[status]||cfg.idle;return React.createElement('div',{className:'block-audio-bar'},React.createElement('button',{className:'block-audio-btn state-'+status,onClick:handleClick,title:c.title,'aria-label':c.title},React.createElement('span',{className:'block-audio-icon'},c.icon),React.createElement('span',{className:'block-audio-label'},c.label)));}
+const BLOCK_MAP={"scenario-sort":ScenarioSortBlock,video:VideoBlock,"copyable-prompt":CopyablePromptBlock,reflection:ReflectionBlock,text:TextBlock,callout:CalloutBlock,accordion:AccordionBlock,tabs:TabsBlock,"numbered-list":NumberedListBlock,cards:CardsBlock,"flip-cards":FlipCardBlock,"knowledge-check":KnowledgeCheckBlock,statement:StatementBlock,image:ImageBlock,"comparison-pick":ComparisonPickBlock,"image-classify":ImageClassifyBlock,"download-button":DownloadButtonBlock};
+// ============================================================
+// REMEDIATION OVERLAY
+// ============================================================
+function RemediationOverlay({questions,missedIndices,score,total,playerName,onPass}){
+  const[rAns,setRAns]=useState({});const[rSel,setRSel]=useState({});const[rSub,setRSub]=useState({});
+  const name=playerName||"you";
+  const needed=Math.ceil(total*0.8);
+  const isCorrect=qi=>{const q=questions[qi];const qt=q.type||"single";if(qt==="single"||qt==="true-false")return rAns[qi]===q.correct;if(qt==="multi-select"){if(!rSub[qi])return false;const sel=rSel[qi]||[];const cs=new Set(q.correct);return sel.length===cs.size&&sel.every(i=>cs.has(i));}return false;};
+  const allFixed=missedIndices.every(qi=>isCorrect(qi));
+  const handleAns=(qi,val)=>{if(rAns[qi]!==undefined)return;setRAns(prev=>({...prev,[qi]:val}));};
+  const toggleSel=(qi,oi)=>{if(rSub[qi])return;setRSel(prev=>{const c=prev[qi]||[];return{...prev,[qi]:c.includes(oi)?c.filter(x=>x!==oi):[...c,oi]};});};
+  const submitSel=qi=>setRSub(prev=>({...prev,[qi]:true}));
+  return React.createElement("div",{className:"celebration-overlay"},
+    React.createElement("div",{className:"remediation-card"},
+      React.createElement("div",{className:"remediation-header"},
+        React.createElement("div",{className:"remediation-score-row"},
+          React.createElement("span",{className:"remediation-score-num"},score+"/"+total),
+          React.createElement("span",{className:"remediation-score-pct"},Math.round(score/total*100)+"%")
+        ),
+        React.createElement("div",{className:"remediation-score-msg"},"You need "+needed+"/"+total+" (80%) to earn your trophy"),
+        React.createElement("h2",{className:"remediation-heading"},"Almost there! Let's review the ones you missed.")
+      ),
+      React.createElement("p",{className:"remediation-sub"},"Answer "+(missedIndices.length===1?"this question":"these "+missedIndices.length+" questions")+" correctly and your trophy is yours."),
+      missedIndices.map((qi,idx)=>{
+        const q=questions[qi];const qt=q.type||"single";
+        const answered=qt==="multi-select"?!!rSub[qi]:rAns[qi]!==undefined;
+        const correct=answered&&isCorrect(qi);
+        return React.createElement("div",{key:qi,className:"quiz-question-card"},
+          React.createElement("div",{className:"quiz-q-number"},"Review "+(idx+1)+" of "+missedIndices.length,
+            qt==="multi-select"&&React.createElement("span",{style:{marginLeft:8,opacity:0.6}},"(select all that apply)"),
+            qt==="true-false"&&React.createElement("span",{style:{marginLeft:8,opacity:0.6}},"(true or false)")
+          ),
+          React.createElement("div",{className:"quiz-q-text"},q.question),
+          qt==="single"&&React.createElement(React.Fragment,null,
+            React.createElement("div",{className:"quiz-options"},q.options.map((opt,oi)=>{
+              const isAns=rAns[qi]===oi;let cls="quiz-option";
+              if(answered){cls+=" answered";if(isAns)cls+=" selected";if(isAns&&correct)cls+=" correct";if(isAns&&!correct)cls+=" incorrect";if(oi===q.correct&&!correct)cls+=" show-correct";}
+              return React.createElement("button",{key:oi,className:cls,onClick:()=>handleAns(qi,oi)},
+                React.createElement("span",{className:"quiz-radio"},
+                  answered&&isAns&&correct&&"✓",
+                  answered&&isAns&&!correct&&"✗",
+                  answered&&oi===q.correct&&!correct&&"+"
+                ),
+                React.createElement("span",null,opt)
+              );
+            })),
+            answered&&React.createElement("div",{className:"quiz-feedback "+(correct?"correct":"incorrect")},correct?q.feedback.correct:q.feedback.incorrect)
+          ),
+          qt==="true-false"&&React.createElement(React.Fragment,null,
+            React.createElement("div",{className:"tf-options"},[true,false].map(val=>{
+              const isAns=rAns[qi]===val;let cls="tf-btn";
+              if(answered){cls+=" tf-answered";if(isAns)cls+=" tf-selected";if(isAns&&correct)cls+=" tf-correct";if(isAns&&!correct)cls+=" tf-wrong";if(val===q.correct&&!correct)cls+=" tf-was-correct";}
+              return React.createElement("button",{key:String(val),className:cls,onClick:()=>handleAns(qi,val)},
+                answered&&isAns&&correct&&React.createElement("span",{className:"tf-result-icon"},"✓"),
+                answered&&isAns&&!correct&&React.createElement("span",{className:"tf-result-icon"},"✗"),
+                answered&&val===q.correct&&!correct&&React.createElement("span",{className:"tf-result-icon"},"✓"),
+                val?"True":"False"
+              );
+            })),
+            answered&&React.createElement("div",{className:"quiz-feedback "+(correct?"correct":"incorrect")},correct?q.feedback.correct:q.feedback.incorrect)
+          ),
+          qt==="multi-select"&&(()=>{
+            const selected=rSel[qi]||[];const submitted=!!rSub[qi];const correctSet=new Set(q.correct);
+            const fb=submitted?(()=>{const allRight=selected.length===correctSet.size&&selected.every(i=>correctSet.has(i));if(allRight)return{type:"correct",text:q.feedback.correct};const someRight=selected.some(i=>correctSet.has(i));if(someRight&&q.feedback.partial)return{type:"partial",text:q.feedback.partial};return{type:"incorrect",text:q.feedback.incorrect};})():null;
+            return React.createElement(React.Fragment,null,
+              React.createElement("div",{className:"quiz-options"},q.options.map((opt,oi)=>{
+                let cls="quiz-option multi-select";
+                if(selected.includes(oi)&&!submitted)cls+=" selected";
+                if(submitted){cls+=" ms-submitted";const ws=selected.includes(oi);const ic=correctSet.has(oi);if(ws&&ic)cls+=" ms-correct";if(ws&&!ic)cls+=" ms-incorrect";if(!ws&&ic)cls+=" ms-missed";}
+                return React.createElement("button",{key:oi,className:cls,onClick:()=>toggleSel(qi,oi)},
+                  React.createElement("span",{className:"quiz-checkbox"},
+                    !submitted&&selected.includes(oi)&&"✓",
+                    submitted&&selected.includes(oi)&&correctSet.has(oi)&&"✓",
+                    submitted&&selected.includes(oi)&&!correctSet.has(oi)&&"✗",
+                    submitted&&!selected.includes(oi)&&correctSet.has(oi)&&"✓"
+                  ),
+                  React.createElement("span",null,opt)
+                );
+              })),
+              !submitted&&React.createElement(React.Fragment,null,
+                React.createElement("div",{className:"ms-hint"},"Select all correct answers, then submit"),
+                React.createElement("button",{className:"ms-submit-btn",onClick:()=>submitSel(qi),disabled:selected.length===0},"Check My Answers")
+              ),
+              submitted&&fb&&React.createElement("div",{className:"quiz-feedback "+fb.type},fb.text)
+            );
+          })()
+        );
+      }),
+      allFixed&&React.createElement("div",{className:"remediation-success"},"✓ You've answered every missed question correctly. Your trophy is waiting!"),
+      React.createElement("button",{
+        className:"celebration-close-btn"+(allFixed?"":" locked"),
+        onClick:()=>allFixed&&onPass()
+      },allFixed?"🏆 Claim Your Trophy →":"Answer all questions correctly to unlock")
+    )
+  );
+}
+// ============================================================
+// MAIN COURSE COMPONENT  -  SMB Module 1: Start Here
+// ============================================================
+function CoursePlayer(){const[sidebarOpen,setSidebarOpen]=useState(true);const[activeLesson,setActiveLesson]=useState(0);const[scrollProgress,setScrollProgress]=useState(0);const[visibleBlocks,setVisibleBlocks]=useState(new Set());const[completedLessons,setCompletedLessons]=useState(new Set());const[unlockedUpTo,setUnlockedUpTo]=useState(0);const[playerName,setPlayerName]=useState("");const[nameSubmitted,setNameSubmitted]=useState(false);const[showConfetti,setShowConfetti]=useState(false);const[sessionCompleted,setSessionCompleted]=useState(false);const[finalQuizScore,setFinalQuizScore]=useState(null);const[showRemediation,setShowRemediation]=useState(false);const[completedBlocks,setCompletedBlocks]=useState(new Set());const[showGatePill,setShowGatePill]=useState(false);const[missingItems,setMissingItems]=useState([]);const[showCelebration,setShowCelebration]=useState(false);const[badgeToast,setBadgeToast]=useState(null);const[nameInput,setNameInput]=useState("");const[termsAccepted,setTermsAccepted]=useState(false);const[authorMode,setAuthorMode]=useState(function(){try{if(typeof window!=="undefined"&&new URLSearchParams(window.location.search).get("author")==="1")return true;}catch(e){}try{return lsGet("smbm1-author",false)===true;}catch(e){return false;}});const[isReturning,setIsReturning]=useState(false);const blockRefs=useRef({});const lessonRefs=useRef({});// Load saved name and M2 badges from storage
+useEffect(()=>{try{if(typeof window!=="undefined"&&window.location&&new URLSearchParams(window.location.search).get("reset")==="1"){try{localStorage.clear();}catch(e){}if(window.storage){window.storage.delete("smbm1-name");window.storage.delete("smbm1-badges");}var cleanUrl=window.location.pathname;window.history.replaceState({},"",cleanUrl);window.location.replace(cleanUrl);return;}}catch(e){}const loadData=async()=>{try{const nameData=await window.storage.get("smbm1-name");if(nameData&&nameData.value){setPlayerName(nameData.value);setNameInput(nameData.value);setIsReturning(true);}}catch(e){/* no saved data */}try{const badgeData=await window.storage.get("smbm1-badges");if(badgeData&&badgeData.value){const saved=JSON.parse(badgeData.value);setCompletedLessons(new Set(saved.completedLessons||[]));setUnlockedUpTo(saved.unlockedUpTo||0);}}catch(e){/* no saved data */}};loadData();},[]);// Save M2 progress when badges/completion changes
+useEffect(()=>{if(!nameSubmitted)return;const saveData=async()=>{try{await window.storage.set("smbm1-badges",JSON.stringify({completedLessons:[...completedLessons],unlockedUpTo}));}catch(e){/* storage unavailable */}};saveData();},[completedLessons,unlockedUpTo,nameSubmitted]);const handleNameSubmit=async()=>{if(!nameInput.trim())return;const name=nameInput.trim();setPlayerName(name);setNameSubmitted(true);try{await window.storage.set("smbm1-name",name);}catch(e){}};useEffect(()=>{const handleScroll=()=>{const scrollTop=window.scrollY||document.documentElement.scrollTop;const scrollHeight=document.documentElement.scrollHeight-window.innerHeight;const progress=scrollHeight>0?scrollTop/scrollHeight*100:0;setScrollProgress(progress);const newVisible=new Set(visibleBlocks);Object.entries(blockRefs.current).forEach(([key,el])=>{if(el){const rect=el.getBoundingClientRect();if(rect.top<window.innerHeight*0.85)newVisible.add(key);}});if(newVisible.size!==visibleBlocks.size)setVisibleBlocks(newVisible);};window.addEventListener("scroll",handleScroll,{passive:true});handleScroll();return()=>window.removeEventListener("scroll",handleScroll);},[visibleBlocks.size]);const hasScrolledToLesson=useRef(false);useLayoutEffect(()=>{if(!hasScrolledToLesson.current){hasScrolledToLesson.current=true;return;}const el=lessonRefs.current[activeLesson];if(!el)return;const top=el.getBoundingClientRect().top+window.pageYOffset;window.scrollTo({top:top,behavior:"instant"});},[activeLesson]);const scrollToLesson=useCallback(idx=>{if(idx>unlockedUpTo&&!authorMode)return;setActiveLesson(idx);setShowGatePill(false);if(window.innerWidth<=900)setSidebarOpen(false);},[unlockedUpTo,authorMode]);const unlockNext=useCallback(currentIndex=>{const next=currentIndex+1;const badge=BADGES.find(b=>b.lesson===currentIndex);if(next<COURSE.lessons.length){setUnlockedUpTo(prev=>Math.max(prev,next));setActiveLesson(next);setCompletedLessons(prev=>new Set([...prev,currentIndex]));setShowGatePill(false);if(badge){setBadgeToast(badge);setTimeout(()=>setBadgeToast(null),3500);}}else{setCompletedLessons(prev=>new Set([...prev,currentIndex]));setSessionCompleted(true);if(badge){setBadgeToast(badge);setTimeout(()=>setBadgeToast(null),3500);}setTimeout(()=>{setShowConfetti(true);setShowCelebration(true);},600);}if(window.innerWidth<=900)setSidebarOpen(false);},[]);const isMobile=typeof window!=="undefined"&&window.innerWidth<=900;const INTERACTIVE_TYPES=new Set(["accordion","tabs","flip-cards","knowledge-check","comparison-pick","reflection","scenario-sort"]);const lessonAllComplete=(li)=>COURSE.lessons[li].blocks.every((b,bi)=>!INTERACTIVE_TYPES.has(b.type)||completedBlocks.has(`${li}-${bi}`));const onBlockComplete=(li,bi)=>()=>setCompletedBlocks(prev=>new Set([...prev,`${li}-${bi}`]));const handleContinue=(li)=>{if(!authorMode&&!lessonAllComplete(li)){const missing=COURSE.lessons[li].blocks.map((b,bi)=>INTERACTIVE_TYPES.has(b.type)&&!completedBlocks.has(`${li}-${bi}`)?{key:`${li}-${bi}`,block:b}:null).filter(Boolean);setMissingItems(missing);setShowGatePill(true);if(missing[0])setTimeout(()=>scrollAndFlash(missing[0].key),100);return;}setShowGatePill(false);if(li===COURSE.lessons.length-1&&finalQuizScore&&finalQuizScore.pct<80){setShowRemediation(true);return;}unlockNext(li);};return/*#__PURE__*/React.createElement(React.Fragment,null,/*#__PURE__*/React.createElement("style",null,styles),/*#__PURE__*/React.createElement("div",{className:"course-shell"},!nameSubmitted&&/*#__PURE__*/React.createElement("div",{className:"welcome-overlay"},/*#__PURE__*/React.createElement("div",{className:"welcome-card"},/*#__PURE__*/React.createElement("div",{className:"welcome-emoji"},isReturning?"👋":"🚀"),/*#__PURE__*/React.createElement("div",{className:"welcome-title"},isReturning?`Welcome Back${nameInput?`, ${nameInput}`:""}!`:"Welcome to Practical AI for Business"),/*#__PURE__*/React.createElement("div",{className:"welcome-sub"},isReturning?"Good to see you again. Let's pick up right where you left off.":"A short, honest primer on what AI really is, what it is genuinely good at, what it is not, and how to use it for your business without losing the human work your customers value. First, tell us your name so we can put it on your certificate."),!isReturning&&/*#__PURE__*/React.createElement("input",{className:"welcome-input",type:"text",placeholder:"Your first name",value:nameInput,onChange:e=>setNameInput(e.target.value),onKeyDown:e=>e.key==="Enter"&&nameInput.trim()&&termsAccepted&&handleNameSubmit(),autoFocus:true}),/*#__PURE__*/React.createElement("div",{className:"terms-box"},/*#__PURE__*/React.createElement("h4",null,"Terms of Use and Important Information"),/*#__PURE__*/React.createElement("p",null,"This course and all its content, including text, images, design, and interactive elements, are the intellectual property of CyplexAI and are protected by copyright law. You may not reproduce, distribute, or create derivative works from this material without written permission from CyplexAI."),/*#__PURE__*/React.createElement("p",null,/*#__PURE__*/React.createElement("strong",null,"Important:")," This course teaches you how to interact with artificial intelligence tools. AI can and does produce inaccurate, incomplete, or misleading information (sometimes called \"hallucinations\"). Always verify AI generated information with trusted sources before relying on it for business decisions, client work, or anything you publish or share."),/*#__PURE__*/React.createElement("p",null,"CyplexAI provides this course for educational purposes only. By using this course, you acknowledge that you use AI tools at your own risk and that CyplexAI is not responsible for any outcomes resulting from your use of AI tools or reliance on AI generated content."),/*#__PURE__*/React.createElement("p",null,/*#__PURE__*/React.createElement("strong",null,"Professional Use & Your Judgment:")," This course teaches habits for using AI in real business contexts. You remain responsible for your own decisions and for protecting confidential, regulated, or personal information. Nothing here is legal, financial, or professional advice. Use your judgment, verify what matters, and keep a human in the loop.")),/*#__PURE__*/React.createElement("div",{className:"terms-agree",onClick:()=>setTermsAccepted(!termsAccepted)},/*#__PURE__*/React.createElement("input",{type:"checkbox",checked:termsAccepted,readOnly:true}),/*#__PURE__*/React.createElement("label",null,"I have read and agree to the terms above.")),/*#__PURE__*/React.createElement("br",null),/*#__PURE__*/React.createElement("button",{className:"welcome-btn",onClick:handleNameSubmit,disabled:!nameInput.trim()||!termsAccepted},isReturning?"Let's Do This!":"Let's Go!"))),/*#__PURE__*/React.createElement(Fireworks,{active:showConfetti}),badgeToast&&/*#__PURE__*/React.createElement("div",{className:"badge-earned-toast"},/*#__PURE__*/React.createElement("div",{className:"badge-toast-icon"},badgeToast.icon),/*#__PURE__*/React.createElement("div",{className:"badge-toast-info"},/*#__PURE__*/React.createElement("div",{className:"badge-toast-label"},playerName?`${playerName}, you earned a badge!`:"Badge Earned!"),/*#__PURE__*/React.createElement("div",{className:"badge-toast-name"},badgeToast.label))),/*#__PURE__*/React.createElement("aside",{className:`sidebar ${!sidebarOpen&&!isMobile?"collapsed":""} ${sidebarOpen&&isMobile?"open":""}`},/*#__PURE__*/React.createElement("div",{className:"sidebar-header"},/*#__PURE__*/React.createElement("div",{className:"sidebar-brand"},THEME.brandName),/*#__PURE__*/React.createElement("div",{className:"sidebar-product"},THEME.productName),/*#__PURE__*/React.createElement("div",{className:"sidebar-course-title"},"Start Here: What AI Is & How to Think With It"),playerName&&/*#__PURE__*/React.createElement("div",{className:"sidebar-meta",style:{marginBottom:4}},/*#__PURE__*/React.createElement("span",null,"\uD83D\uDC4B ",playerName)),/*#__PURE__*/React.createElement("div",{className:"sidebar-meta"},/*#__PURE__*/React.createElement("span",null,COURSE.estimatedTime),/*#__PURE__*/React.createElement("span",null,COURSE.lessons.length," lessons"))),/*#__PURE__*/React.createElement("nav",{className:"sidebar-nav"},COURSE.lessons.map((lesson,i)=>{const isLocked=i>unlockedUpTo&&!authorMode;const badge=BADGES.find(b=>b.lesson===i);const earned=completedLessons.has(i);return/*#__PURE__*/React.createElement("div",{key:lesson.id,className:`nav-item ${i===activeLesson?"active":""} ${earned?"completed":""} ${isLocked?"locked":""}`,onClick:()=>!isLocked&&scrollToLesson(i)},/*#__PURE__*/React.createElement("span",{className:"nav-dot"},isLocked?"🔒":earned&&badge?/*#__PURE__*/React.createElement("span",{className:"nav-badge-icon"},badge.icon):""),/*#__PURE__*/React.createElement("span",{className:"nav-label"},lesson.title));})),/*#__PURE__*/React.createElement("div",{className:"sidebar-footer"},/*#__PURE__*/React.createElement("div",{className:"sidebar-progress-bar"},/*#__PURE__*/React.createElement("div",{className:"sidebar-progress-fill",style:{width:`${completedLessons.size/COURSE.lessons.length*100}%`}})),completedLessons.size," of ",COURSE.lessons.length," lessons complete",React.createElement("div",{className:"author-toggle"+(authorMode?" on":""),onClick:function(){setAuthorMode(function(v){var nv=!v;try{lsSet("smbm1-author",nv);}catch(e){}return nv;});}},React.createElement("span",{className:"author-toggle-switch"}),React.createElement("span",{className:"author-toggle-label"},authorMode?"Author mode: ON":"Author mode"),React.createElement("span",{className:"author-toggle-hint"},authorMode?"Gating off for review":"Tap to skip gating")))),/*#__PURE__*/React.createElement("button",{className:`sidebar-toggle ${!sidebarOpen?"shifted":""} ${sidebarOpen&&isMobile?"sidebar-open":""}`,onClick:()=>setSidebarOpen(!sidebarOpen),style:isMobile&&sidebarOpen?{left:280}:undefined},sidebarOpen?"◀":"▶"),/*#__PURE__*/React.createElement("div",{className:`top-progress ${!sidebarOpen?"expanded":""}`},/*#__PURE__*/React.createElement("div",{className:"top-progress-fill",style:{width:`${completedLessons.size/COURSE.lessons.length*100}%`}})),/*#__PURE__*/React.createElement("main",{className:`main-content ${!sidebarOpen?"expanded":""}`},/*#__PURE__*/React.createElement("div",{className:"course-hero"},/*#__PURE__*/React.createElement("div",{className:"hero-eyebrow"},THEME.brandName," presents"),/*#__PURE__*/React.createElement("h1",{className:"hero-title"},COURSE.title),/*#__PURE__*/React.createElement("p",{className:"hero-subtitle"},playerName?`Welcome, ${playerName}! `:"",COURSE.subtitle),/*#__PURE__*/React.createElement("div",{className:"hero-meta-row"},/*#__PURE__*/React.createElement("span",{className:"hero-meta-item"},"\u23F1 ",COURSE.estimatedTime),/*#__PURE__*/React.createElement("span",{className:"hero-meta-item"},"\uD83D\uDCDA ",COURSE.lessons.length," lessons"),/*#__PURE__*/React.createElement("span",{className:"hero-meta-item"},"\uD83D\uDC65 For business teams"),/*#__PURE__*/React.createElement("span",{className:"hero-meta-item"},"\u2713 Knowledge checks included"))),COURSE.lessons.map((lesson,li)=>{if(li>unlockedUpTo&&!authorMode)return null;return/*#__PURE__*/React.createElement("section",{key:lesson.id,className:"lesson-section lesson-enter"+(li!==activeLesson?" lesson-hidden":""),ref:el=>lessonRefs.current[li]=el},lesson.heroImage&&(()=>{const heroSrc=getImageSrc(lesson.heroImage.id,lesson.heroImage.src);return heroSrc?/*#__PURE__*/React.createElement("div",{className:"lesson-hero-image"},/*#__PURE__*/React.createElement("img",{src:heroSrc,alt:lesson.heroImage.alt})):/*#__PURE__*/React.createElement("div",{className:"lesson-hero-image placeholder"},/*#__PURE__*/React.createElement("div",{className:"placeholder-label"},/*#__PURE__*/React.createElement("strong",{style:{fontFamily:"var(--f-mono)",color:"var(--c-accent)",letterSpacing:"0.05em"}},"\uD83D\uDDBC\uFE0F ",lesson.heroImage.id||"hero",".png"),lesson.heroImage.alt));})(),/*#__PURE__*/React.createElement("div",{className:"lesson-header"},/*#__PURE__*/React.createElement("div",{className:"lesson-number"},"Lesson ",li+1),/*#__PURE__*/React.createElement("h2",{className:"lesson-title"},lesson.title),/*#__PURE__*/React.createElement("div",{className:"lesson-divider"})),lesson.blocks.map((block,bi)=>{const blockKey=`${li}-${bi}`;const BlockComponent=BLOCK_MAP[block.type];if(!BlockComponent)return null;const isFullWidth=block.type==="image"&&block.content.layout==="full-width";return/*#__PURE__*/React.createElement("div",{key:blockKey,"data-block-key":blockKey,className:`block-container ${isFullWidth?"full-width-block":""} ${visibleBlocks.has(blockKey)?"visible":""}`,ref:el=>blockRefs.current[blockKey]=el},block.content&&block.content.audioSrc?React.createElement(BlockAudioButton,{src:block.content.audioSrc}):null,/*#__PURE__*/React.createElement(BlockComponent,{content:block.content,playerName:playerName,blockKey:blockKey,onComplete:onBlockComplete(li,bi),onScore:(li===COURSE.lessons.length-1&&block.type==="knowledge-check")?result=>setFinalQuizScore(result):undefined}));}),/*#__PURE__*/React.createElement("div",{className:"lesson-continue-wrapper"},li<COURSE.lessons.length-1?/*#__PURE__*/React.createElement("button",{className:"lesson-continue-btn"+((authorMode||lessonAllComplete(li))?"":" locked"),onClick:()=>handleContinue(li)},"Continue to: ",COURSE.lessons[li+1].title,/*#__PURE__*/React.createElement("span",{className:"continue-arrow"},"\u2192")):sessionCompleted?/*#__PURE__*/React.createElement("div",{className:"lesson-continue-finish"},/*#__PURE__*/React.createElement("span",null,"\u2713")," ",playerName?`${playerName}, you've`:"You've"," completed Start Here!"):/*#__PURE__*/React.createElement("button",{className:"lesson-continue-btn"+((authorMode||lessonAllComplete(li))?"":" locked"),onClick:()=>handleContinue(li)},"Complete: Start Here ",/*#__PURE__*/React.createElement("span",{className:"continue-arrow"},"\u2192")),/*#__PURE__*/showGatePill&&React.createElement("div",{className:"gate-reminder",role:"alert"},React.createElement("span",{className:"gate-reminder-icon","aria-hidden":"true"},"💡"),React.createElement("div",{className:"gate-reminder-body"},missingItems.length===0?React.createElement("span",null,"Hold on! Make sure you've explored everything above before continuing."):React.createElement(React.Fragment,null,React.createElement("div",{className:"gate-reminder-title"},`Almost there! You still need to finish ${missingItems.length===1?"this:":"these "+missingItems.length+" items:"}`),React.createElement("ul",{className:"gate-missing-list"},missingItems.map(({key,block})=>React.createElement("li",{key:key},React.createElement("button",{type:"button",className:"gate-missing-item",onClick:()=>scrollAndFlash(key)},React.createElement("span",{className:"gate-missing-arrow"},"↑"),React.createElement("span",null,getBlockLabel(block)),React.createElement("span",{className:"gate-missing-jump"},"Jump to it →")))))))),React.createElement("div",{className:"lesson-end-divider"})));}),showRemediation&&finalQuizScore&&React.createElement(RemediationOverlay,{questions:COURSE.lessons[COURSE.lessons.length-1].blocks.find(b=>b.type==="knowledge-check").content.questions,missedIndices:finalQuizScore.missedIndices,score:finalQuizScore.score,total:finalQuizScore.total,playerName:playerName,onPass:()=>{const lastQs=COURSE.lessons[COURSE.lessons.length-1].blocks.find(b=>b.type==="knowledge-check").content.questions;setFinalQuizScore({score:lastQs.length,total:lastQs.length,pct:100,missedIndices:[]});setShowRemediation(false);unlockNext(COURSE.lessons.length-1);}}),showCelebration&&/*#__PURE__*/React.createElement("div",{className:"celebration-overlay"},/*#__PURE__*/React.createElement("div",{className:"celebration-card"},(()=>{const trophySrc=getImageSrc("smbm1-complete-seal","PLACEHOLDER");return trophySrc&&trophySrc!=="PLACEHOLDER"?/*#__PURE__*/React.createElement("img",{src:trophySrc,alt:"Start Here completion seal",className:"celebration-trophy"}):/*#__PURE__*/React.createElement("div",{className:"celebration-trophy-placeholder"},"\uD83C\uDFC6");})(),/*#__PURE__*/React.createElement("div",{className:"celebration-module-label"},"Start Here: Complete"),/*#__PURE__*/React.createElement("h2",{className:"celebration-heading"},playerName?"You did it, "+playerName+"!":"You did it!"),finalQuizScore&&/*#__PURE__*/React.createElement("div",{className:"celebration-score"},/*#__PURE__*/React.createElement("div",{className:"celebration-score-top"},/*#__PURE__*/React.createElement("span",{className:"celebration-score-num"},finalQuizScore.score+"/"+finalQuizScore.total),/*#__PURE__*/React.createElement("span",{className:"celebration-score-pct"},finalQuizScore.pct+"%")),/*#__PURE__*/React.createElement("div",{className:"celebration-score-label"},finalQuizScore.pct===100?"PERFECT SCORE ⭐":finalQuizScore.pct>=90?"EXCELLENT ✓":"PASSED ✓")),/*#__PURE__*/React.createElement("p",{className:"celebration-sub"},"You've got the foundation: what AI really is, what to trust it with, and how to keep yourself, the human, in charge. Now choose the aisle that fits your business."),/*#__PURE__*/React.createElement("div",{className:"celebration-badges"},BADGES.map(badge=>/*#__PURE__*/React.createElement("div",{key:badge.id,className:"celebration-badge"},/*#__PURE__*/React.createElement("div",{className:"celebration-badge-icon"},badge.icon),/*#__PURE__*/React.createElement("div",{className:"celebration-badge-label"},badge.label)))),/*#__PURE__*/React.createElement("div",{className:"celebration-cta-note"},"💡 You're one of our hand-picked pilot learners. Sharing your feedback is part of the pilot, and it shapes how we build every future module, and it only takes 2 minutes."),/*#__PURE__*/React.createElement("div",{className:"celebration-cta-row"},/*#__PURE__*/React.createElement("a",{className:"celebration-cta-btn primary",href:"#SMB-MODULE-1-SURVEY-URL-TBD",target:"_blank",rel:"noopener"},"📝 Share Your Feedback →"),/*#__PURE__*/React.createElement("a",{className:"celebration-cta-btn secondary",href:"#",onClick:e=>{e.preventDefault();window.print();}},"⬇️ Download My Certificate")),/*#__PURE__*/React.createElement("button",{className:"celebration-review-link",onClick:()=>setShowCelebration(false)},"Review your results"))))))}
+
+
+// ============================================================
+// MOUNT THE APP
+// ============================================================
+const root = ReactDOM.createRoot(document.getElementById("root"));
+root.render(React.createElement(CoursePlayer));
+
+</script>
+</body>
+</html>
